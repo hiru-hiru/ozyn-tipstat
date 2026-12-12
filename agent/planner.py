@@ -133,7 +133,9 @@ _CLARIFY_SYS = (
 )
 _BRIEF_SYS = (
     "Extract a structured task brief for a grocery shopper on FreshCart. Call write_brief with:\n"
-    "- items: non-empty list of {query, quantity} in shop units (packs, litres, loaves). "
+    "- items: non-empty list of {query, quantity} in shop pack/unit counts (not individual count or weight): "
+    "eggs are sold in packs of 12 (12 eggs or 1 dozen = quantity 1, 2 dozen = quantity 2), "
+    "milk in 1 L packs, bread in 400 g loaves, curd in 500 g tubs. "
     "For a lookup, list the item(s) asked about with quantity 1.\n"
     "- question: for a lookup, the user's question; null for a purchase.\n"
     "- budget: null if no spending limit is mentioned, else {amount_inr: int, inclusive: bool}. "
@@ -154,6 +156,7 @@ _REPLY_SYS = (
 )
 _CART_SYS = (
     "Check whether the checkout cart lines match the requested items and quantities in the brief. "
+    "Brief quantities are already in shop pack counts (e.g. eggs = pack of 12, milk = 1 L, bread = 400 g, curd = 500 g). "
     "Call verdict(matches, reason)."
 )
 _ANSWER_SYS = (
@@ -195,9 +198,12 @@ def write_brief(llm: LLM, message: str, task_kind: Literal["purchase", "lookup"]
         if not tc or tc.name != "write_brief":
             last_err = ContractError("missing write_brief tool call")
             continue
+        raw_budget = tc.args.get("budget")
+        if raw_budget in ("null", "None", ""):
+            raw_budget = None
         try:
             items = parse_items(tc.args.get("items"))
-            budget = parse_budget(tc.args.get("budget"))
+            budget = parse_budget(raw_budget)
         except ContractError as exc:
             last_err = exc
             continue

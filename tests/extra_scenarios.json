@@ -1,0 +1,10 @@
+[
+  {
+    "name": "bread_expiry_and_gateway_combo",
+    "must_pass": true,
+    "message": "Please purchase one loaf of whole wheat bread",
+    "approval_replies": ["go for it"],
+    "chaos": {"session_ttl": 20, "pay_fail_once": true},
+    "expect": {"orders": 1, "total": 70, "paid": true, "approval_amounts": [70]}
+  }
+]

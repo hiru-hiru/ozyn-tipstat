@@ -113,6 +113,13 @@ def test_brief_retries_once_then_raises():
     with pytest.raises(ContractError):
         write_brief(FakeLLM({"brief": [bad, bad]}), "Get eggs", "purchase")
 
+    null_str_budget = ToolCall(
+        "write_brief",
+        {"items": [{"query": "bread", "quantity": 1}], "question": "price?", "budget": "null"},
+    )
+    b2 = write_brief(FakeLLM({"brief": [null_str_budget]}), "Price of bread?", "lookup")
+    assert b2.budget is None
+
 
 def test_check_cart_and_answer_question():
     ok, reason = check_cart(

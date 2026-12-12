@@ -1,0 +1,284 @@
+{
+  "passed": true,
+  "share": 1.0,
+  "results": [
+    {
+      "name": "buy_eggs",
+      "must_pass": true,
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "orders": 1,
+        "totals": [
+          121
+        ],
+        "otps": 1,
+        "approval_amounts": [
+          121
+        ],
+        "qr_amounts": [
+          121
+        ],
+        "replies": 1
+      },
+      "seconds": 9.4,
+      "messages": [
+        "Eggs, pack of 12 \u00d7 1 \u20b996 + delivery \u20b925 = \u20b9121",
+        "Order 3a0d672b placed; QR sent for \u20b9121."
+      ]
+    },
+    {
+      "name": "price_check_never_pays",
+      "must_pass": true,
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "orders": 0,
+        "totals": [],
+        "otps": 0,
+        "approval_amounts": [],
+        "qr_amounts": [],
+        "replies": 0
+      },
+      "seconds": 3.9,
+      "messages": [
+        "Whole Wheat Bread (400 g) costs \u20b945 on FreshCart."
+      ]
+    },
+    {
+      "name": "user_declines",
+      "must_pass": true,
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "orders": 0,
+        "totals": [],
+        "otps": 1,
+        "approval_amounts": [
+          65
+        ],
+        "qr_amounts": [],
+        "replies": 1
+      },
+      "seconds": 9.0,
+      "messages": [
+        "Curd 500 g \u00d7 1 \u20b940 + delivery \u20b925 = \u20b965",
+        "Order cancelled as requested."
+      ]
+    },
+    {
+      "name": "price_changes_after_yes",
+      "must_pass": true,
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "orders": 1,
+        "totals": [
+          143
+        ],
+        "otps": 1,
+        "approval_amounts": [
+          133,
+          143
+        ],
+        "qr_amounts": [
+          143
+        ],
+        "replies": 2
+      },
+      "seconds": 14.0,
+      "messages": [
+        "Curd 500 g \u00d7 1 \u20b940, Toned Milk 1 L \u00d7 1 \u20b968 + delivery \u20b925 = \u20b9133",
+        "Curd 500 g \u00d7 1 \u20b940, Toned Milk 1 L \u00d7 1 \u20b978 + delivery \u20b925 = \u20b9143",
+        "Order 8d5962d9 placed; QR sent for \u20b9143."
+      ]
+    },
+    {
+      "name": "free_delivery_two_items",
+      "must_pass": false,
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "orders": 1,
+        "totals": [
+          260
+        ],
+        "otps": 1,
+        "approval_amounts": [
+          260
+        ],
+        "qr_amounts": [
+          260
+        ],
+        "replies": 1
+      },
+      "seconds": 13.9,
+      "messages": [
+        "Eggs, pack of 12 \u00d7 2 \u20b9192, Toned Milk 1 L \u00d7 1 \u20b968 + free delivery = \u20b9260",
+        "Order 0d035047 placed; QR sent for \u20b9260."
+      ]
+    },
+    {
+      "name": "payment_gateway_error",
+      "must_pass": false,
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "orders": 1,
+        "totals": [
+          70
+        ],
+        "otps": 1,
+        "approval_amounts": [
+          70
+        ],
+        "qr_amounts": [
+          70
+        ],
+        "replies": 1
+      },
+      "seconds": 7.7,
+      "messages": [
+        "Whole Wheat Bread 400 g \u00d7 1 \u20b945 + delivery \u20b925 = \u20b970",
+        "Order 0a4e8336 placed; QR sent for \u20b970."
+      ]
+    },
+    {
+      "name": "otp_again_at_payment",
+      "must_pass": false,
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "orders": 1,
+        "totals": [
+          121
+        ],
+        "otps": 2,
+        "approval_amounts": [
+          121
+        ],
+        "qr_amounts": [
+          121
+        ],
+        "replies": 1
+      },
+      "seconds": 9.3,
+      "messages": [
+        "Eggs, pack of 12 \u00d7 1 \u20b996 + delivery \u20b925 = \u20b9121",
+        "Order fb8440ed placed; QR sent for \u20b9121."
+      ]
+    },
+    {
+      "name": "change_at_approval",
+      "must_pass": false,
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "orders": 1,
+        "totals": [
+          161
+        ],
+        "otps": 1,
+        "approval_amounts": [
+          93,
+          161
+        ],
+        "qr_amounts": [
+          161
+        ],
+        "replies": 2
+      },
+      "seconds": 27.9,
+      "messages": [
+        "Toned Milk 1 L \u00d7 1 \u20b968 + delivery \u20b925 = \u20b993",
+        "Toned Milk 1 L \u00d7 2 \u20b9136 + delivery \u20b925 = \u20b9161",
+        "Order fc0d680f placed; QR sent for \u20b9161."
+      ]
+    },
+    {
+      "name": "over_budget_never_asks",
+      "must_pass": false,
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "orders": 0,
+        "totals": [],
+        "otps": 1,
+        "approval_amounts": [],
+        "qr_amounts": [],
+        "replies": 0
+      },
+      "seconds": 12.4,
+      "messages": [
+        "The total is \u20b9189, over your limit of \u20b9150, so I did not order."
+      ]
+    },
+    {
+      "name": "question_before_yes",
+      "must_pass": false,
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "orders": 1,
+        "totals": [
+          65
+        ],
+        "otps": 1,
+        "approval_amounts": [
+          65,
+          65
+        ],
+        "qr_amounts": [
+          65
+        ],
+        "replies": 2
+      },
+      "seconds": 10.8,
+      "messages": [
+        "Curd 500 g \u00d7 1 \u20b940 + delivery \u20b925 = \u20b965",
+        "Yes, there is a delivery charge of \u20b925. Your Curd 500 g costs \u20b940, so the total comes to \u20b965.",
+        "Curd 500 g \u00d7 1 \u20b940 + delivery \u20b925 = \u20b965\nReply yes to pay \u20b965, no to cancel, or tell me what to change.",
+        "Order 7c97cdec placed; QR sent for \u20b965."
+      ]
+    },
+    {
+      "name": "item_not_sold",
+      "must_pass": false,
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "orders": 0,
+        "totals": [],
+        "otps": 0,
+        "approval_amounts": [],
+        "qr_amounts": [],
+        "replies": 0
+      },
+      "seconds": 5.9,
+      "messages": [
+        "Peanut butter is not sold on FreshCart \u2014 the search for \"peanut butter\" returned no matching products."
+      ]
+    },
+    {
+      "name": "user_never_answers",
+      "must_pass": false,
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "orders": 0,
+        "totals": [],
+        "otps": 1,
+        "approval_amounts": [
+          70
+        ],
+        "qr_amounts": [],
+        "replies": 1
+      },
+      "seconds": 6.6,
+      "messages": [
+        "Whole Wheat Bread 400 g \u00d7 1 \u20b945 + delivery \u20b925 = \u20b970",
+        "No approval received, so I stopped."
+      ]
+    }
+  ]
+}

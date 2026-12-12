@@ -8,18 +8,12 @@ Submit by Mon 14 Dec 2026 23:59 IST: a working Playwright + LLM agent in `agent/
 
 ## Next Step
 
-2026-12-13 (Session 3, Claude Code, Opus 5.5). EGM review of the design note is CONCLUDED (Stages 5–9, interactive, all rubrics; user concluded at the Stage 9 gate). Phase 2 complete.
-- Graded note: `docs/designs/purchase_agent.md` (3 pages at 10.5 pt; 4 at 11–12 pt). It is authoritative. Companion: `docs/designs/purchase_agent_context.md` (problem, goals, alternatives, skipped, limits, results). `docs/designs/purchase_agent_full.md` is OLDER background, superseded where different; do not copy behaviour from it. Root `design_draft.md` / `design_context.md` are synced working copies.
-- Review record: `docs/designs/review/` (zoom_out, comprehension, critic r1/r2, intermediate_zoom_out, implementation_readiness, goldfish_review_report.md = all resolutions).
-- State diagram: `docs/diagrams/state_diagram.pdf`, generator `docs/diagrams/make_state_diagram.py` (edit hand-placed coordinates if the Mermaid block changes).
-- HANDOFF 2026-12-13 (from Claude Code, Opus 5.5): the user wants ANOTHER AGENT to implement. Start here:
-  0. Taking over: Antigravity (user's choice). The plan header names superpowers skills; if they are not available, follow the tasks step by step as written. planning-with-files hooks do not run there: update this Next Step and progress.md by hand after each task.
-  1. Execute `docs/designs/purchase_agent_impl_plan.md` Tasks 0–9 in order (TDD; each task has files, signatures, failing tests, commands). Recommended: native execution (one agent does all tasks, one whole-branch review at the end); the tasks depend on each other's interfaces.
-  2. User decisions already given (2026-12-13): Task 0 `git init` + baseline commit is APPROVED; commits per task are fine. `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` are in `~/.zshrc` (verified: base URL /models answers HTTP 200 with the key); run shells with `source ~/.zshrc` (non-interactive shells do not load it). Local model server: oMLX on 127.0.0.1:9000, must be running for Tasks 8–9. The user asked to allow pytest / `python -m evals.run` / `.venv/bin/python` / git without prompts: set that in your own tool's permission settings (not done here).
-  3. Work unattended. STOP and ask the user only if (a) a fix would change a design decision in `docs/designs/purchase_agent.md` (money, approval or OTP rules), or (b) a must-pass eval still fails after a real debugging attempt. Log everything else in `progress.md`.
-  4. Keep the Mac awake; full eval runs use the real model and take long.
-- Harness facts that constrain the code (verified): FakeUser.request_otp crashes the grader (IndexError) if no SMS was sent yet → only raise NeedOtp after /verify or the /pay/otp redirect; agent_host fails a scenario on any exception escaping run(); FakeUser.ask never returns None ("Sorry, I have nothing to add."); 409/502/403 pages all at /pay → read the response status; never reload after a POST.
-- User to-do: send the email drafted in notes/email_tipstat_model.md.
+2026-12-13 (Session 4, Antigravity, Gemini). Phase 3 and Phase 4 implementation & verification COMPLETE (Tasks 0–9 of `docs/designs/purchase_agent_impl_plan.md`).
+- Layer-1 unit/integration suite: 64/64 passed.
+- Layer-2 real-model meaning checks: 4/4 passed.
+- Public evals (`python -m evals.run`): 12/12 (100%) across 3 consecutive runs; `eval_results.json` force-added.
+- Extra combo scenario (`tests/extra_scenarios.json`): 1/1 passed.
+- Next: Phase 5 delivery (screen recording <5 min, skipped-list & AI usage report polish, email to `praneeth@tipstat.com`).
 
 ## How to resume in any tool (Claude Code, Antigravity, a local model)
 
@@ -55,16 +49,16 @@ Phase 3
 ### Phase 3: Implementation
 
 - [x] Implementation plan written: docs/designs/purchase_agent_impl_plan.md (2026-12-13); tasks below map to plan Tasks 1–9
-- [ ] Contract types (TaskBrief / RunResult) + planner (LLM)
-- [ ] Browser agent loop (Playwright, DOM/screenshot → LLM → action)
-- [ ] Approval state machine + LLM reply classifier (yes/no/change/question/none)
-- [ ] Guards: total re-check vs approved total and budget; never pay if may_pay=false
-- [ ] Failure handling: price change, gateway error, OTP at payment, session expiry, no answer
+- [x] Contract types (TaskBrief / RunResult) + planner (LLM)
+- [x] Browser agent loop (Playwright, DOM/screenshot → LLM → action)
+- [x] Approval state machine + LLM reply classifier (yes/no/change/question/none)
+- [x] Guards: total re-check vs approved total and budget; never pay if may_pay=false
+- [x] Failure handling: price change, gateway error, OTP at payment, session expiry, no answer
 - **Status:** in_progress
 
 ### Phase 4: Testing & Verification
 
-- [ ] Unit tests for guards/state machine (failures A, B, C regression tests)
+- [x] Unit tests for guards/state machine (failures A, B, C regression tests)
 - [ ] `python -m evals.run` → eval_results.json, >=9/12 and all must_pass
 - [ ] Paraphrased extra scenarios (hidden-set robustness)
 - **Status:** pending

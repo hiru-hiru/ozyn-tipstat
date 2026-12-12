@@ -3,13 +3,20 @@
 Build an agent that buys groceries on a fake shop: the user approves the exact total once, and the same run pays.
 The assignment is in `PROBLEM_STATEMENT.md`. This repo gives you everything around the agent, so you can focus on the agent itself.
 
-## Setup (Python 3.11+, macOS or Linux; on Windows use WSL)
+## Run it (≤ 5 commands)
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 playwright install chromium
-pytest                      # 4 tests prove the mocks work
+cp .env.example .env && set -a && source .env && set +a   # or export LLM_BASE_URL, LLM_MODEL, LLM_API_KEY
+pytest                                                   # layer-1 unit & integration suite (no LLM)
+python -m evals.run                                      # all 12 public scenarios -> eval_results.json
+```
+
+**Merge rule (prompt or model changes):**
+
+```bash
+pytest && pytest -m model
 ```
 
 ## What's here

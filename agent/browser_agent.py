@@ -76,11 +76,13 @@ _BROWSER_SYS_PURCHASE = (
     "Rules:\n"
     "- Search for each requested item using the search box or goto('/?q=term').\n"
     "- If search shows 'No products match.', call finish(kind='not_sold', message=...).\n"
-    "- If an item is only sold in a pack size or unit that does not match the request "
-    "(e.g. half a dozen when only pack of 12 is sold), do NOT guess or round: call ask_user.\n"
+    "- Brief quantities are already in shop pack/unit counts (e.g. '2x eggs' means 2 packs of the shop's egg pack). "
+    "Only call ask_user if the item query itself asks for an incompatible sub-unit or size "
+    "(e.g. 'half a dozen' or '250 g' when only 'pack of 12' or '500 g' is sold) — do not guess or round in that case.\n"
     "- To increase quantity, click 'Add to cart' multiple times. To reduce or remove an item, "
     "goto('/cart'), click Remove, then re-add the needed quantity.\n"
-    "- Once the cart matches all requested items and quantities, open /checkout and call ready_to_pay()."
+    "- Once the cart matches all requested items and quantities, open /checkout and call ready_to_pay(). "
+    "On /checkout, NEVER click 'Send OTP' or fill an OTP field yourself — call ready_to_pay() directly."
 )
 _BROWSER_SYS_LOOKUP = (
     "You operate a browser on FreshCart to look up product information. Call exactly one tool per step.\n"
@@ -179,6 +181,7 @@ class BrowserAgent:
 
         if isinstance(cmd, Answer):
             self._history.append(f"user answered: {cmd.text}")
+            self._same_fp_count = 0
             return self._loop()
 
         if isinstance(cmd, ChangeOrder):
@@ -190,6 +193,7 @@ class BrowserAgent:
                 budget=self.brief.budget,
             )
             self.gate.clear()
+            self._same_fp_count = 0
             self._history.append(
                 "order changed to: " + ", ".join(f"{it.quantity}x {it.query}" for it in cmd.items)
             )
