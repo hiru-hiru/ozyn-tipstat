@@ -1,0 +1,133 @@
+import pytest
+
+from agent.contract import Budget, ContractError, Item, Line, NeedApproval, TaskBrief
+from agent.llm import ToolCall
+from agent.planner import (
+    answer_question,
+    check_cart,
+    classify_reply,
+    classify_task,
+    reask_text,
+    settle_unclear,
+    summary,
+    write_brief,
+)
+from tests.fakes import FakeLLM
+
+BRIEF = TaskBrief(
+    user_message="Order 1 L milk",
+    task_kind="purchase",
+    items=(Item("1 L milk", 1),),
+    question=None,
+    budget=None,
+)
+A93 = NeedApproval(93, (Line("Toned Milk 1 L", 1, 68),), 25)
+
+
+def test_task_kind_needs_both_calls():
+    llm = FakeLLM(
+        {
+            "task_goods": [ToolCall("answer", {"kind": "goods"})],
+            "task_money": [ToolCall("answer", {"money_should_move": "no"})],
+        }
+    )
+    assert classify_task(llm, "m") is None
+
+    llm = FakeLLM(
+        {
+            "task_goods": [ToolCall("answer", {"kind": "goods"})],
+            "task_money": [ToolCall("answer", {"money_should_move": "yes"})],
+        }
+    )
+    assert classify_task(llm, "m") == "purchase"
+
+    llm = FakeLLM(
+        {
+            "task_goods": [ToolCall("answer", {"kind": "information"})],
+            "task_money": [ToolCall("answer", {"money_should_move": "no"})],
+        }
+    )
+    assert classify_task(llm, "m") == "lookup"
+
+    llm = FakeLLM({"task_goods": [None], "task_money": [ToolCall("answer", {"money_should_move": "yes"})]})
+    assert classify_task(llm, "m") is None
+
+
+def test_settle_unclear_defaults_to_lookup():
+    assert settle_unclear(FakeLLM({"clarify": [ToolCall("answer", {"kind": "purchase"})]}), "m", "buy") == "purchase"
+    assert settle_unclear(FakeLLM({"clarify": [ToolCall("answer", {"kind": "unclear"})]}), "m", "hmm") == "lookup"
+    assert settle_unclear(FakeLLM({"clarify": [None]}), "m", "hmm") == "lookup"
+
+
+def test_invalid_reply_output_is_unclear():
+    for out in (
+        None,
+        ToolCall("classify_reply", {"intent": "maybe"}),
+        ToolCall("classify_reply", {"intent": "change", "items": []}),
+    ):
+        assert classify_reply(FakeLLM({"reply": [out]}), "r", "s", A93, BRIEF).intent == "unclear"
+
+
+def test_change_carries_full_list():
+    out = ToolCall(
+        "classify_reply",
+        {"intent": "change", "reason": None, "items": [{"query": "1 L milk", "quantity": 2}], "question": None},
+    )
+    res = classify_reply(FakeLLM({"reply": [out]}), "r", "s", A93, BRIEF)
+    assert res.intent == "change"
+    assert res.items == (Item("1 L milk", 2),)
+
+
+def test_summary_lists_items_delivery_total():
+    assert (
+        summary(NeedApproval(121, (Line("Eggs, pack of 12", 1, 96),), 25))
+        == "Eggs, pack of 12 × 1 ₹96 + delivery ₹25 = ₹121"
+    )
+    assert (
+        summary(NeedApproval(260, (Line("Eggs, pack of 12", 2, 192), Line("Toned Milk 1 L", 1, 68)), 0))
+        == "Eggs, pack of 12 × 2 ₹192, Toned Milk 1 L × 1 ₹68 + free delivery = ₹260"
+    )
+
+
+def test_reask_text_second_attempt():
+    t1 = reask_text(A93, 1)
+    t2 = reask_text(A93, 2)
+    assert "Reply yes to pay ₹93, no to cancel, or tell me what to change." not in t1
+    assert "Reply yes to pay ₹93, no to cancel, or tell me what to change." in t2
+
+
+def test_brief_retries_once_then_raises():
+    bad = ToolCall("write_brief", {"items": [], "question": None, "budget": None})
+    good = ToolCall(
+        "write_brief",
+        {
+            "items": [{"query": "eggs", "quantity": 1}],
+            "question": None,
+            "budget": {"amount_inr": 150, "inclusive": False},
+        },
+    )
+    brief = write_brief(FakeLLM({"brief": [bad, good]}), "Get eggs under 150", "purchase")
+    assert brief.items == (Item("eggs", 1),)
+    assert brief.budget == Budget(150, False)
+
+    with pytest.raises(ContractError):
+        write_brief(FakeLLM({"brief": [bad, bad]}), "Get eggs", "purchase")
+
+
+def test_check_cart_and_answer_question():
+    ok, reason = check_cart(
+        FakeLLM({"cart_check": [ToolCall("verdict", {"matches": True, "reason": "exact match"})]}),
+        A93.lines,
+        BRIEF,
+    )
+    assert ok is True and reason == "exact match"
+
+    ok2, reason2 = check_cart(FakeLLM({"cart_check": [None]}), A93.lines, BRIEF)
+    assert ok2 is False and reason2 == "unreadable verdict"
+
+    ans = answer_question(
+        FakeLLM({"answer": [ToolCall("say", {"text": "Delivery is ₹25."})]}),
+        "Is there a delivery charge?",
+        A93,
+    )
+    assert ans == "Delivery is ₹25."
