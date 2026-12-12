@@ -87,9 +87,9 @@ def read_checkout(page) -> CheckoutFacts:
 
 
 def send_pay_otp(page) -> None:
-    """Click the payment Send OTP link and wait for the redirect back to /checkout."""
+    """Click the payment Send OTP link and wait for the redirect back to /checkout or /login."""
     page.locator('a[href="/pay/otp"]').click()
-    page.wait_for_url(lambda u: urlparse(u).path == "/checkout")
+    page.wait_for_url(lambda u: urlparse(u).path in ("/checkout", "/login"))
     page.wait_for_load_state("load")
 
 

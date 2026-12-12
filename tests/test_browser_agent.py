@@ -164,3 +164,23 @@ def test_deadline_stops(page, shop, tmp_path):
     ev = agent.start()
     assert isinstance(ev, Finished)
     assert ev.outcome == "stopped" and ev.reason_code == "deadline"
+
+
+def test_wrong_signin_otp_hits_otp_cap(page, shop, tmp_path):
+    agent = _make_agent(page, shop, FakeLLM({"browser": shopper({"Eggs, pack of 12": 1})}), may_pay=True, tmp_path=tmp_path)
+    ev = agent.start()
+    assert ev == NeedOtp("sign-in")
+    for _ in range(2):
+        ev = agent.resume(ProvideOtp("000000"))
+        assert ev == NeedOtp("sign-in")
+    ev = agent.resume(ProvideOtp("000000"))
+    assert isinstance(ev, Finished)
+    assert ev.outcome == "stopped" and ev.reason_code == "otp_cap"
+
+
+def test_pay_refused_with_empty_cart_stops_cleanly(page, shop, tmp_path):
+    gate = _StubGate(matches_val=False, pay_result=PayResult("refused", reason="empty cart"))
+    agent = _make_agent(page, shop, FakeLLM({"browser": []}), may_pay=True, gate=gate, tmp_path=tmp_path)
+    ev = agent.resume(Approve(121, (Line("Eggs, pack of 12", 1, 96),)))
+    assert isinstance(ev, Finished)
+    assert ev.outcome == "stopped" and ev.reason_code == "refused"

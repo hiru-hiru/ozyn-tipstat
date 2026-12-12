@@ -67,3 +67,16 @@ def test_read_order_and_qr_png(page, shop):
     png = qr_png(page)
     assert png.startswith(b"\x89PNG")
     assert len(requests.get(f"{shop}/mock/orders").json()) == 1
+
+
+def test_send_pay_otp_when_session_expired_lands_on_login(page, shop, chaos):
+    import time
+
+    chaos(otp_at_payment=True, session_ttl=1)
+    sign_in(page, shop)
+    page.goto(f"{shop}/?q=eggs")
+    page.click("[data-product=eggs-12] button")
+    page.goto(f"{shop}/checkout")
+    time.sleep(1.2)
+    send_pay_otp(page)
+    assert path(page, shop) == "/login"

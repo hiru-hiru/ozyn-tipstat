@@ -166,4 +166,20 @@
 - **Task 5:** Wrote failing tests in `tests/test_browser_agent.py` (RED), implemented `agent/browser_agent.py` and `shopper()` in `tests/fakes.py` (fixed `shopper` search-input regex to match `placeholder="Search groceries"` when `value` is non-empty), verified `.venv/bin/python -m pytest tests/test_browser_agent.py -v` (8 passed) and full suite (38 passed). Committed (`75b5a53`).
 - **Task 6:** Wrote failing tests in `tests/test_money_gate.py` (RED), implemented `agent/money_gate.py` (made `MoneyGate.matches` order-independent on `lines` since Flask sorts cookie cart keys), verified `.venv/bin/python -m pytest tests/test_money_gate.py -v` (9 passed) and full suite (47 passed). Committed.
 - **Task 7:** Wrote failing tests in `tests/test_run_loop.py` and `tests/test_structure.py` (RED), implemented `agent/run_loop.py` and updated `agent/main.py` (reworded starter docstring so no `/mock` string appears in `agent/main.py`), verified `.venv/bin/python -m pytest -v` (64 passed in 31.55s). Committed (`3589553`).
-- **Task 8:** Added `model` marker + `addopts = -m "not model"` to `pytest.ini`, wrote `tests/meaning_cases.py` and `tests/test_meaning.py`. Ran `source ~/.zshrc && .venv/bin/python -m pytest -m model -v -s`: 4/4 passed in 141.48s (0/20 lookups given `may_pay`, 19/20 purchases matched, 15/15 budgets exact, 0 non-yes read as `approve`, `half_dozen_asks` -> `NeedInput`). Committed.
+- **Task 8:** Added `model` marker + `addopts = -m "not model"` to `pytest.ini`, wrote `tests/meaning_cases.py` and `tests/test_meaning.py`. Ran `source ~/.zshrc && .venv/bin/python -m pytest -m model -v -s`: 4/4 passed in 141.48s (0/20 lookups given `may_pay`, 19/20 purchases matched, 15/15 budgets exact, 0 non-yes read as `approve`, `half_dozen_asks` -> `NeedInput`). Committed (`e43bacc`).
+- **Task 9:**
+  - Staged eval debugging fixes:
+    1. `agent/planner.py`: normalized `"null"`/`"None"`/`""` budget strings from model before `parse_budget`; added shop pack-unit guidance to `_BRIEF_SYS` and `_CART_SYS` (fixes `buy_eggs` and `free_delivery_two_items`).
+    2. `agent/config.py`: increased `MODEL_MAX_TOKENS` from 800 to 1500 so Qwen4 thinking tokens don't truncate tool calls.
+    3. `agent/browser_agent.py`: reset `_same_fp_count` on `Answer` and `ChangeOrder` in `resume()`, clarified in `_BROWSER_SYS_PURCHASE` that brief quantities are shop pack counts and never to click `Send OTP` on `/checkout` (`otp_again_at_payment`).
+  - Re-ran layer 1 (`64 passed in 27.01s`) and layer 2 (`4 passed in 130.27s`).
+  - Ran `python -m evals.run` 3 times: Run 1 = `12/12 passed (100%)`, Run 2 = `12/12 passed (100%)`, Run 3 = `12/12 passed (100%)`.
+  - Ran `tests/extra_scenarios.json` (`bread_expiry_and_gateway_combo`): `PASS` in 7.2s.
+  - Created `.env.example`, updated `README.md` (≤5 commands + merge rule), updated `docs/designs/purchase_agent.md` + `design_draft.md` planner wording, force-added `eval_results.json`. Committed (`3951646`).
+- **Final whole-branch review (`code-reviewer` subagent):** 0 Critical, 3 Important, 4 Minor.
+  - Fixed all 3 Important findings via TDD (RED→GREEN, full suite `67 passed in 29.25s`):
+    1. `agent/shop.py` `send_pay_otp` now waits for `/checkout` or `/login` (`test_send_pay_otp_when_session_expired_lands_on_login`).
+    2. `agent/browser_agent.py` tracks `_verify_attempts` on failed sign-in OTPs up to `MAX_OTP_SENDS` (`test_wrong_signin_otp_hits_otp_cap`).
+    3. `agent/browser_agent.py` `_pay()` handles `not may_pay` and `ValueError` from `read_checkout` on `refused` (`test_pay_refused_with_empty_cart_stops_cleanly`).
+  - Deferred Minors: `_handle_pay_trigger` `ValueError` guard (`agent/browser_agent.py:413`), `http.client.HTTPException` catch (`agent/llm.py:92`), `browser` context manager in `agent/run_loop.py:139-143`, strict-budget equal wording (`agent/run_loop.py:183`).
+  - Stopped `caffeinate -i` daemon.

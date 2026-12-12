@@ -132,6 +132,7 @@ class BrowserAgent:
         self._resume_to_pay_after_signin = False
         self._need_inputs = 0
         self._pay_otp_retries = 0
+        self._verify_attempts = 0
 
     def _total_otps(self) -> int:
         return self.otps_sent + int(getattr(self.gate, "otps_sent", 0))
@@ -167,6 +168,7 @@ class BrowserAgent:
             if ok:
                 self._signed_in_once = True
                 self._pending_otp_kind = None
+                self._verify_attempts = 0
                 self._history.append("sign-in OTP verified")
                 if self._resume_to_pay_after_signin:
                     self._resume_to_pay_after_signin = False
@@ -174,8 +176,9 @@ class BrowserAgent:
                     self.page.wait_for_load_state("load")
                     return self._pay()
                 return self._loop()
+            self._verify_attempts += 1
             self._history.append("submit_otp -> wrong or expired OTP")
-            if self._total_otps() >= MAX_OTP_SENDS:
+            if self._total_otps() >= MAX_OTP_SENDS or self._verify_attempts >= MAX_OTP_SENDS:
                 return Finished("stopped", "Too many OTP attempts.", "otp_cap")
             return NeedOtp("sign-in")
 
@@ -209,6 +212,8 @@ class BrowserAgent:
         raise TypeError(f"Unsupported command: {cmd!r}")
 
     def _pay(self, otp: str | None = None) -> Event:
+        if not self.req.may_pay:
+            return Finished("stopped", "Price checks cannot pay.", "guard_lookup_pay")
         if self._clock() > self._start_time + self.req.deadline_s:
             return Finished("stopped", "Timed out before payment.", "deadline")
 
@@ -225,7 +230,10 @@ class BrowserAgent:
             if shop.path(self.page, self.req.shop_url) != "/checkout":
                 self.page.goto(self.req.shop_url.rstrip("/") + "/checkout")
                 self.page.wait_for_load_state("load")
-            facts = shop.read_checkout(self.page)
+            try:
+                facts = shop.read_checkout(self.page)
+            except ValueError:
+                return Finished("stopped", res.reason or "Checkout unavailable.", "refused")
             return NeedApproval.from_facts(facts)
         if res.kind == "otp_needed":
             self._pending_otp_kind = "payment"
