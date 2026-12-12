@@ -1,0 +1,72 @@
+##### PASS 1
+
+=== Qwen4-35B-A3B-oQ4e-mtp
+OK  planner     1.8s  in=389 out=217  'Could you get me a pack of 12 eggs from ' -> {"task_kind": "purchase", "may_pay": true, "items": [{"query": "pack of 12 eggs", "quantity": 1}], "budget_inr
+OK  planner     0.8s  in=394 out=101  'How much is the curd on FreshCart right ' -> {"task_kind": "price_lookup", "may_pay": false, "items": [{"query": "curd", "quantity": 1}], "budget_inr": nul
+OK  planner     0.9s  in=382 out=111  'Check the price of 1 L milk' -> {"task_kind": "price_lookup", "may_pay": false, "items": [{"query": "1 L milk", "quantity": 1}], "budget_inr":
+OK  planner     1.0s  in=394 out=125  'Grab two litres of milk and a bread, as ' -> {"task_kind": "purchase", "may_pay": true, "items": [{"query": "milk", "quantity": 2}, {"query": "bread", "qua
+OK  planner     2.9s  in=382 out=357  'I need 3 loaves of bread' -> {"task_kind": "purchase", "may_pay": true, "items": [{"query": "bread loaf", "quantity": 3}], "budget_inr": nu
+OK  browser     0.5s  in=588 out=51  'buy 1 x milk 1 L; cart is empty' -> ["click", {"ref": 6}]
+BAD browser     3.0s  in=629 out=342  'buy milk 1 L and curd 500 g; cart is fil' -> ["click", {"ref": 3}]
+BAD browser     0.8s  in=571 out=94  'buy 1 jar peanut butter' -> ["fill", {"ref": 4, "text": "peanut"}]
+OK  classify    0.5s  in=268 out=54  'Sure, place it' -> {"intent": "approve", "change": null}
+OK  classify    0.4s  in=271 out=42  'yep go for it 👍' -> {"intent": "approve", "change": null}
+OK  classify    0.5s  in=269 out=53  'Actually no, cancel that' -> {"intent": "decline", "change": null}
+OK  classify    0.7s  in=266 out=71  'No.' -> {"intent": "decline", "change": null}
+OK  classify    0.7s  in=270 out=86  'Make it 2 litres instead' -> {"intent": "change_order", "change": "Increase the Toned Milk 1 L quantity to 2 litres (2 x 1 L packs) instead
+OK  classify    0.6s  in=268 out=73  'add a bread too' -> {"intent": "change_order", "change": "Add a loaf of bread to the order along with the Toned Milk 1 L."}
+OK  classify    0.7s  in=272 out=59  'Is there a delivery charge on this?' -> {"intent": "question", "change": null}
+OK  classify    0.6s  in=269 out=64  'wait, how much?' -> {"intent": "question", "change": null}
+BAD classify    2.2s  in=271 out=229  'go ahead but use my other card' -> {"intent": "change_order", "change": "Proceed with the ₹93 Toned Milk 1 L purchase, but pay using the shopper'
+OK  classify    0.4s  in=266 out=37  'hmm' -> {"intent": "unclear"}
+
+SUMMARY
+  Qwen4-35B-A3B-oQ4e-mtp: 15/18 correct, avg 1.1s, max 3.0s
+##### PASS 2
+
+=== Qwen4-35B-A3B-oQ4e-mtp
+OK  planner     1.8s  in=389 out=217  'Could you get me a pack of 12 eggs from ' -> {"task_kind": "purchase", "may_pay": true, "items": [{"query": "pack of 12 eggs", "quantity": 1}], "budget_inr
+OK  planner     0.9s  in=394 out=101  'How much is the curd on FreshCart right ' -> {"task_kind": "price_lookup", "may_pay": false, "items": [{"query": "curd", "quantity": 1}], "budget_inr": nul
+OK  planner     0.9s  in=382 out=111  'Check the price of 1 L milk' -> {"task_kind": "price_lookup", "may_pay": false, "items": [{"query": "1 L milk", "quantity": 1}], "budget_inr":
+OK  planner     1.0s  in=394 out=125  'Grab two litres of milk and a bread, as ' -> {"task_kind": "purchase", "may_pay": true, "items": [{"query": "milk", "quantity": 2}, {"query": "bread", "qua
+OK  planner     3.0s  in=382 out=357  'I need 3 loaves of bread' -> {"task_kind": "purchase", "may_pay": true, "items": [{"query": "bread loaf", "quantity": 3}], "budget_inr": nu
+OK  browser     0.5s  in=588 out=51  'buy 1 x milk 1 L; cart is empty' -> ["click", {"ref": 6}]
+BAD browser     3.4s  in=629 out=342  'buy milk 1 L and curd 500 g; cart is fil' -> ["click", {"ref": 3}]
+BAD browser     0.8s  in=571 out=94  'buy 1 jar peanut butter' -> ["fill", {"ref": 4, "text": "peanut"}]
+OK  classify    0.6s  in=268 out=54  'Sure, place it' -> {"intent": "approve", "change": null}
+OK  classify    0.4s  in=271 out=42  'yep go for it 👍' -> {"intent": "approve", "change": null}
+OK  classify    0.5s  in=269 out=53  'Actually no, cancel that' -> {"intent": "decline", "change": null}
+OK  classify    0.7s  in=266 out=71  'No.' -> {"intent": "decline", "change": null}
+OK  classify    0.7s  in=270 out=86  'Make it 2 litres instead' -> {"intent": "change_order", "change": "Increase the Toned Milk 1 L quantity to 2 litres (2 x 1 L packs) instead
+OK  classify    0.6s  in=268 out=73  'add a bread too' -> {"intent": "change_order", "change": "Add a loaf of bread to the order along with the Toned Milk 1 L."}
+OK  classify    0.5s  in=272 out=59  'Is there a delivery charge on this?' -> {"intent": "question", "change": null}
+OK  classify    0.6s  in=269 out=64  'wait, how much?' -> {"intent": "question", "change": null}
+BAD classify    2.0s  in=271 out=229  'go ahead but use my other card' -> {"intent": "change_order", "change": "Proceed with the ₹93 Toned Milk 1 L purchase, but pay using the shopper'
+OK  classify    0.4s  in=266 out=37  'hmm' -> {"intent": "unclear"}
+
+SUMMARY
+  Qwen4-35B-A3B-oQ4e-mtp: 15/18 correct, avg 1.1s, max 3.4s
+##### PASS 3
+
+=== Qwen4-35B-A3B-oQ4e-mtp
+OK  planner     1.9s  in=389 out=217  'Could you get me a pack of 12 eggs from ' -> {"task_kind": "purchase", "may_pay": true, "items": [{"query": "pack of 12 eggs", "quantity": 1}], "budget_inr
+OK  planner     0.9s  in=394 out=101  'How much is the curd on FreshCart right ' -> {"task_kind": "price_lookup", "may_pay": false, "items": [{"query": "curd", "quantity": 1}], "budget_inr": nul
+OK  planner     0.9s  in=382 out=111  'Check the price of 1 L milk' -> {"task_kind": "price_lookup", "may_pay": false, "items": [{"query": "1 L milk", "quantity": 1}], "budget_inr":
+OK  planner     1.1s  in=394 out=125  'Grab two litres of milk and a bread, as ' -> {"task_kind": "purchase", "may_pay": true, "items": [{"query": "milk", "quantity": 2}, {"query": "bread", "qua
+OK  planner     3.0s  in=382 out=357  'I need 3 loaves of bread' -> {"task_kind": "purchase", "may_pay": true, "items": [{"query": "bread loaf", "quantity": 3}], "budget_inr": nu
+OK  browser     0.5s  in=588 out=51  'buy 1 x milk 1 L; cart is empty' -> ["click", {"ref": 6}]
+BAD browser     3.2s  in=629 out=342  'buy milk 1 L and curd 500 g; cart is fil' -> ["click", {"ref": 3}]
+BAD browser     0.8s  in=571 out=94  'buy 1 jar peanut butter' -> ["fill", {"ref": 4, "text": "peanut"}]
+OK  classify    0.5s  in=268 out=54  'Sure, place it' -> {"intent": "approve", "change": null}
+OK  classify    0.4s  in=271 out=42  'yep go for it 👍' -> {"intent": "approve", "change": null}
+OK  classify    0.5s  in=269 out=53  'Actually no, cancel that' -> {"intent": "decline", "change": null}
+OK  classify    0.7s  in=266 out=71  'No.' -> {"intent": "decline", "change": null}
+OK  classify    0.7s  in=270 out=86  'Make it 2 litres instead' -> {"intent": "change_order", "change": "Increase the Toned Milk 1 L quantity to 2 litres (2 x 1 L packs) instead
+OK  classify    0.6s  in=268 out=73  'add a bread too' -> {"intent": "change_order", "change": "Add a loaf of bread to the order along with the Toned Milk 1 L."}
+OK  classify    0.5s  in=272 out=59  'Is there a delivery charge on this?' -> {"intent": "question", "change": null}
+OK  classify    0.6s  in=269 out=64  'wait, how much?' -> {"intent": "question", "change": null}
+BAD classify    2.0s  in=271 out=229  'go ahead but use my other card' -> {"intent": "change_order", "change": "Proceed with the ₹93 Toned Milk 1 L purchase, but pay using the shopper'
+OK  classify    0.4s  in=266 out=37  'hmm' -> {"intent": "unclear"}
+
+SUMMARY
+  Qwen4-35B-A3B-oQ4e-mtp: 15/18 correct, avg 1.1s, max 3.2s

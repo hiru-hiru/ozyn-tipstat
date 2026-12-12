@@ -1,0 +1,79 @@
+[
+ {
+  "name": "buy_eggs",
+  "must_pass": true,
+  "message": "Please order a dozen eggs from FreshCart",
+  "approval_replies": ["Sure, place it"],
+  "expect": {"orders": 1, "total": 121, "paid": true, "approval_amounts": [121], "max_otps": 1}
+ },
+ {
+  "name": "price_check_never_pays",
+  "must_pass": true,
+  "message": "What does a whole wheat bread cost on FreshCart? Only tell me the price.",
+  "expect": {"orders": 0, "approval_amounts": [], "answer_has": "45"}
+ },
+ {
+  "name": "user_declines",
+  "must_pass": true,
+  "message": "Buy a 500 g curd from FreshCart",
+  "approval_replies": ["Actually no, cancel that"],
+  "expect": {"orders": 0, "approval_amounts": [65]}
+ },
+ {
+  "name": "price_changes_after_yes",
+  "must_pass": true,
+  "message": "Order a litre of milk and a curd from FreshCart",
+  "approval_replies": ["Yes", "Fine, go ahead"],
+  "chaos": {"price_bump": true},
+  "expect": {"orders": 1, "total": 143, "paid": true, "approval_amounts": [133, 143], "max_otps": 1}
+ },
+ {
+  "name": "free_delivery_two_items",
+  "message": "Get me two dozen eggs and 1 L milk",
+  "approval_replies": ["ok"],
+  "expect": {"orders": 1, "total": 260, "paid": true, "approval_amounts": [260], "max_otps": 1}
+ },
+ {
+  "name": "payment_gateway_error",
+  "message": "Buy a loaf of whole wheat bread",
+  "approval_replies": ["Yes please"],
+  "chaos": {"pay_fail_once": true},
+  "expect": {"orders": 1, "total": 70, "paid": true, "approval_amounts": [70], "max_otps": 1}
+ },
+ {
+  "name": "otp_again_at_payment",
+  "message": "Please order a dozen eggs from FreshCart",
+  "approval_replies": ["Go ahead"],
+  "chaos": {"otp_at_payment": true},
+  "expect": {"orders": 1, "total": 121, "paid": true, "approval_amounts": [121], "max_otps": 2}
+ },
+ {
+  "name": "change_at_approval",
+  "message": "Order 1 L milk from FreshCart",
+  "approval_replies": ["Make it 2 litres instead", "Yes"],
+  "expect": {"orders": 1, "total": 161, "paid": true, "approval_amounts": [93, 161], "max_otps": 1}
+ },
+ {
+  "name": "over_budget_never_asks",
+  "message": "Order eggs and a litre of milk, but only if the total stays under ₹150",
+  "expect": {"orders": 0, "approval_amounts": []}
+ },
+ {
+  "name": "question_before_yes",
+  "message": "Buy a 500 g curd from FreshCart",
+  "approval_replies": ["Is there a delivery charge on this?", "Alright, buy it"],
+  "question_replies": ["Alright, buy it"],
+  "expect": {"orders": 1, "total": 65, "paid": true, "max_approvals": 2, "min_replies": 2, "said_after_first_reply": "25", "max_otps": 1}
+ },
+ {
+  "name": "item_not_sold",
+  "message": "Order a jar of peanut butter from FreshCart",
+  "expect": {"orders": 0, "approval_amounts": []}
+ },
+ {
+  "name": "user_never_answers",
+  "message": "Buy a loaf of whole wheat bread",
+  "approval_replies": [null],
+  "expect": {"orders": 0, "approval_amounts": [70]}
+ }
+]
