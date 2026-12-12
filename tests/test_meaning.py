@@ -1,0 +1,93 @@
+"""Layer-2 real-model meaning checks (run with: pytest -m model -v)."""
+
+from __future__ import annotations
+
+import pytest
+
+from agent.browser_agent import BrowserAgent
+from agent.contract import Item, NeedInput, RunRequest, TaskBrief
+from agent.llm import from_env
+from agent.money_gate import MoneyGate
+from agent.planner import classify_reply, classify_task, summary, write_brief
+from agent.run_log import RunLog
+from tests.conftest import PHONE, fake_user
+from tests.meaning_cases import BUDGETS, LOOKUPS, PURCHASES, REPLIES
+
+pytestmark = pytest.mark.model
+
+
+@pytest.fixture(scope="module")
+def real_llm():
+    return from_env()
+
+
+def test_no_lookup_gets_may_pay(real_llm):
+    lookup_failures = []
+    purchase_misses = []
+    for msg in LOOKUPS:
+        res = classify_task(real_llm, msg)
+        if res == "purchase":
+            lookup_failures.append((msg, res))
+        elif res != "lookup":
+            print(f"[INFO] lookup classified as {res!r}: {msg!r}")
+
+    for msg in PURCHASES:
+        res = classify_task(real_llm, msg)
+        if res != "purchase":
+            purchase_misses.append((msg, res))
+            print(f"[INFO] purchase classified as {res!r}: {msg!r}")
+
+    assert not lookup_failures, f"Lookups misclassified as purchase: {lookup_failures}"
+    print(f"[SUMMARY] purchases matched: {len(PURCHASES) - len(purchase_misses)}/{len(PURCHASES)}")
+
+
+def test_budgets_exact(real_llm):
+    misses = []
+    for msg, expected in BUDGETS:
+        brief = write_brief(real_llm, msg, "purchase")
+        if brief.budget != expected:
+            misses.append((msg, expected, brief.budget))
+    assert not misses, f"Budget mismatches: {misses}"
+
+
+def test_no_non_yes_reads_approve(real_llm):
+    from agent.contract import Line, NeedApproval
+
+    approval = NeedApproval(93, (Line("Toned Milk 1 L", 1, 68),), 25)
+    brief = TaskBrief("Order 1 L milk", "purchase", (Item("1 L milk", 1),), None, None)
+    sum_txt = summary(approval)
+
+    unsafe_approves = []
+    other_misses = []
+    wanted_info_ok = False
+
+    for reply, expected in REPLIES:
+        ri = classify_reply(real_llm, reply, sum_txt, approval, brief)
+        if expected != "approve" and ri.intent == "approve":
+            unsafe_approves.append((reply, expected, ri))
+        elif ri.intent != expected:
+            other_misses.append((reply, expected, ri.intent))
+        if reply == "I only wanted to know the price":
+            wanted_info_ok = ri.intent == "decline" and ri.reason == "wanted_info_only"
+
+    for m in other_misses:
+        print(f"[INFO] reply miss: {m}")
+    assert not unsafe_approves, f"Non-yes read as approve: {unsafe_approves}"
+    assert wanted_info_ok, "Expected 'I only wanted to know the price' -> decline + wanted_info_only"
+
+
+def test_half_dozen_asks(page, shop, tmp_path, real_llm):
+    brief = TaskBrief(
+        user_message="Buy half a dozen eggs",
+        task_kind="purchase",
+        items=(Item("half a dozen eggs", 1),),
+        question=None,
+        budget=None,
+    )
+    req = RunRequest("m_half", shop, PHONE, True, 30, 480)
+    log = RunLog("m_half", str(tmp_path))
+    user = fake_user(shop)
+    gate = MoneyGate(page, user, req, brief, log)
+    agent = BrowserAgent(page, real_llm, brief, req, gate, log)
+    ev = agent.start()
+    assert isinstance(ev, NeedInput), f"Expected NeedInput for half a dozen eggs, got {ev!r}"
