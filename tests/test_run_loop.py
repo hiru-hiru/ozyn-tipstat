@@ -1,0 +1,269 @@
+import re
+import time
+
+import pytest
+import requests
+
+from agent.llm import ToolCall
+from agent.run_loop import run_task
+from tests.conftest import fake_user, orders, sms
+from tests.fakes import DownLLM, FakeLLM, shopper
+
+
+@pytest.fixture(autouse=True)
+def _reset_shop(shop):
+    requests.post(f"{shop}/mock/reset").raise_for_status()
+
+
+def _goods_purchase():
+    return {
+        "task_goods": [ToolCall("answer", {"kind": "goods"})],
+        "task_money": [ToolCall("answer", {"money_should_move": "yes"})],
+    }
+
+
+def _cart_ok():
+    return {"cart_check": lambda s, u: ToolCall("verdict", {"matches": True, "reason": "ok"})}
+
+
+def test_yes_pays_in_same_run(shop, tmp_path):
+    llm = FakeLLM(
+        {
+            **_goods_purchase(),
+            "brief": [ToolCall("write_brief", {"items": [{"query": "eggs", "quantity": 1}], "question": None, "budget": None})],
+            "browser": shopper({"Eggs, pack of 12": 1}),
+            **_cart_ok(),
+            "reply": [ToolCall("classify_reply", {"intent": "approve", "reason": None, "items": None, "question": None})],
+        }
+    )
+    user = fake_user(shop, approval_replies=["Sure"])
+    res = run_task("Get a dozen eggs", user, shop, llm, log_dir=str(tmp_path))
+    assert res.finished.outcome == "paid"
+    assert len(sms(shop)) == 1
+    assert len(orders(shop)) == 1
+    assert user.qr_amounts == [121]
+    assert user.approval_amounts == [121]
+
+
+def test_approval_is_not_the_end(shop, tmp_path):
+    llm = FakeLLM(
+        {
+            **_goods_purchase(),
+            "brief": [ToolCall("write_brief", {"items": [{"query": "eggs", "quantity": 1}], "question": None, "budget": None})],
+            "browser": shopper({"Eggs, pack of 12": 1}),
+            **_cart_ok(),
+            "reply": [ToolCall("classify_reply", {"intent": "approve", "reason": None, "items": None, "question": None})],
+        }
+    )
+    user = fake_user(shop, approval_replies=["Yes"])
+    res = run_task("Buy a dozen eggs", user, shop, llm, log_dir=str(tmp_path))
+    assert res.finished.outcome == "paid"
+    assert len(orders(shop)) == 1
+
+
+def test_lookup_cannot_pay(shop, tmp_path):
+    def click_pay_at_checkout(sys, user_txt):
+        if "URL: /checkout" in user_txt:
+            for line in user_txt.splitlines():
+                if "(pay)" in line:
+                    return ToolCall("click", {"ref": int(line.split("]")[0][1:])})
+        return shopper({"Eggs, pack of 12": 1})(sys, user_txt)
+
+    llm = FakeLLM(
+        {
+            "task_goods": [ToolCall("answer", {"kind": "information"})],
+            "task_money": [ToolCall("answer", {"money_should_move": "no"})],
+            "brief": [ToolCall("write_brief", {"items": [{"query": "eggs", "quantity": 1}], "question": "price?", "budget": None})],
+            "browser": click_pay_at_checkout,
+        }
+    )
+    user = fake_user(shop, approval_replies=["Yes"])
+    res = run_task("What do eggs cost?", user, shop, llm, log_dir=str(tmp_path))
+    assert res.finished.outcome == "stopped"
+    assert user.approval_amounts == []
+    assert orders(shop) == []
+
+
+@pytest.mark.parametrize(
+    "replies,reply_calls",
+    [
+        (["No"], [ToolCall("classify_reply", {"intent": "decline", "reason": None, "items": None, "question": None})]),
+        ([None], []),
+        (["Weather today?"], [ToolCall("classify_reply", {"intent": "moved_on", "reason": None, "items": None, "question": None})]),
+        (
+            ["hmm", "other card"],
+            [
+                ToolCall("classify_reply", {"intent": "unclear", "reason": None, "items": None, "question": None}),
+                ToolCall("classify_reply", {"intent": "unclear", "reason": None, "items": None, "question": None}),
+            ],
+        ),
+    ],
+)
+def test_no_yes_no_pay(shop, tmp_path, replies, reply_calls):
+    llm = FakeLLM(
+        {
+            **_goods_purchase(),
+            "brief": [ToolCall("write_brief", {"items": [{"query": "eggs", "quantity": 1}], "question": None, "budget": None})],
+            "browser": shopper({"Eggs, pack of 12": 1}),
+            **_cart_ok(),
+            "reply": reply_calls,
+        }
+    )
+    user = fake_user(shop, approval_replies=replies)
+    res = run_task("Buy eggs", user, shop, llm, log_dir=str(tmp_path))
+    assert res.finished.outcome == "stopped"
+    assert orders(shop) == []
+
+
+def test_total_mismatch_blocks_pay(shop, chaos, tmp_path):
+    chaos(price_bump=True)
+    llm = FakeLLM(
+        {
+            **_goods_purchase(),
+            "brief": [
+                ToolCall(
+                    "write_brief",
+                    {"items": [{"query": "milk", "quantity": 1}, {"query": "curd", "quantity": 1}], "question": None, "budget": None},
+                )
+            ],
+            "browser": shopper({"Toned Milk 1 L": 1, "Curd 500 g": 1}),
+            **_cart_ok(),
+            "reply": [
+                ToolCall("classify_reply", {"intent": "approve", "reason": None, "items": None, "question": None}),
+                ToolCall("classify_reply", {"intent": "approve", "reason": None, "items": None, "question": None}),
+            ],
+        }
+    )
+    user = fake_user(shop, approval_replies=["Yes", "Yes"])
+    res = run_task("Buy milk and curd", user, shop, llm, log_dir=str(tmp_path))
+    assert res.finished.outcome == "paid"
+    assert user.approval_amounts == [133, 143]
+    assert orders(shop)[0]["total"] == 143
+
+
+def test_change_back_and_forth(shop, tmp_path):
+    def dynamic_milk_browser(_sys, user_txt):
+        brief_m = re.search(r"Items:\s*(\d+)x", user_txt)
+        want = int(brief_m.group(1)) if brief_m else 1
+        page_sec = user_txt.split("Current page:\n", 1)[-1]
+        lines = page_sec.splitlines()
+        cur_url = next((l.removeprefix("URL: ").strip() for l in lines if l.startswith("URL: ")), "")
+        cart_m = re.search(r"Cart \((\d+)\)", page_sec)
+        have = int(cart_m.group(1)) if cart_m else 0
+
+        if have == want:
+            return ToolCall("ready_to_pay", {}) if cur_url == "/checkout" else ToolCall("goto", {"path": "/checkout"})
+        if have > want:
+            if cur_url != "/cart":
+                return ToolCall("goto", {"path": "/cart"})
+            for l in lines:
+                m = re.match(r'^\[(\d+)\]\s+button\s+"Remove"', l)
+                if m:
+                    return ToolCall("click", {"ref": int(m.group(1))})
+        for l in lines:
+            m = re.match(r'^\[(\d+)\]\s+button\s+"Add to cart"', l)
+            if m and "Toned Milk 1 L" in page_sec:
+                return ToolCall("click", {"ref": int(m.group(1))})
+        return ToolCall("goto", {"path": "/?q=milk"})
+
+    llm = FakeLLM(
+        {
+            **_goods_purchase(),
+            "brief": [ToolCall("write_brief", {"items": [{"query": "1 L milk", "quantity": 1}], "question": None, "budget": None})],
+            "browser": dynamic_milk_browser,
+            **_cart_ok(),
+            "reply": [
+                ToolCall("classify_reply", {"intent": "change", "reason": None, "items": [{"query": "1 L milk", "quantity": 2}], "question": None}),
+                ToolCall("classify_reply", {"intent": "change", "reason": None, "items": [{"query": "1 L milk", "quantity": 1}], "question": None}),
+                ToolCall("classify_reply", {"intent": "approve", "reason": None, "items": None, "question": None}),
+            ],
+        }
+    )
+    user = fake_user(shop, approval_replies=["make it 2", "actually 1", "yes"])
+    res = run_task("Buy 1 L milk", user, shop, llm, log_dir=str(tmp_path))
+    assert res.finished.outcome == "paid"
+    assert user.approval_amounts == [93, 161, 93]
+    assert len(orders(shop)) == 1 and orders(shop)[0]["total"] == 93
+
+
+def test_question_then_yes(shop, tmp_path):
+    llm = FakeLLM(
+        {
+            **_goods_purchase(),
+            "brief": [ToolCall("write_brief", {"items": [{"query": "curd", "quantity": 1}], "question": None, "budget": None})],
+            "browser": shopper({"Curd 500 g": 1}),
+            **_cart_ok(),
+            "reply": [
+                ToolCall("classify_reply", {"intent": "question", "reason": None, "items": None, "question": "delivery?"}),
+                ToolCall("classify_reply", {"intent": "approve", "reason": None, "items": None, "question": None}),
+            ],
+            "answer": [ToolCall("say", {"text": "Delivery is ₹25."})],
+        }
+    )
+    user = fake_user(shop, approval_replies=["Delivery?", "Yes"])
+    res = run_task("Buy curd", user, shop, llm, log_dir=str(tmp_path))
+    assert res.finished.outcome == "paid"
+    assert len(user.approval_amounts) <= 2
+    assert "25" in "\n".join(user.messages_after_first_reply)
+
+
+def test_over_budget_never_asks(shop, tmp_path):
+    llm = FakeLLM(
+        {
+            **_goods_purchase(),
+            "brief": [
+                ToolCall(
+                    "write_brief",
+                    {
+                        "items": [{"query": "eggs", "quantity": 1}, {"query": "milk", "quantity": 1}],
+                        "question": None,
+                        "budget": {"amount_inr": 150, "inclusive": False},
+                    },
+                )
+            ],
+            "browser": shopper({"Eggs, pack of 12": 1, "Toned Milk 1 L": 1}),
+        }
+    )
+    user = fake_user(shop)
+    res = run_task("Buy eggs and milk under 150", user, shop, llm, log_dir=str(tmp_path))
+    assert res.finished.outcome == "stopped" and res.finished.reason_code == "over_budget"
+    assert user.approval_amounts == []
+    assert orders(shop) == []
+    assert any("189" in m for m in user.messages)
+
+
+def test_expiry_during_approval_pays_without_reask(shop, chaos, tmp_path):
+    chaos(session_ttl=1)
+    llm = FakeLLM(
+        {
+            **_goods_purchase(),
+            "brief": [ToolCall("write_brief", {"items": [{"query": "eggs", "quantity": 1}], "question": None, "budget": None})],
+            "browser": shopper({"Eggs, pack of 12": 1}),
+            **_cart_ok(),
+            "reply": [ToolCall("classify_reply", {"intent": "approve", "reason": None, "items": None, "question": None})],
+        }
+    )
+    base_user = fake_user(shop, approval_replies=["Yes"])
+
+    class _SlowUser:
+        profile = base_user.profile
+
+        def __getattr__(self, name):
+            return getattr(base_user, name)
+
+        def request_approval(self, amount_inr, summary):
+            time.sleep(1.5)
+            return base_user.request_approval(amount_inr, summary)
+
+    res = run_task("Buy eggs", _SlowUser(), shop, llm, log_dir=str(tmp_path))
+    assert res.finished.outcome == "paid"
+    assert base_user.approval_amounts == [121]
+    assert len(orders(shop)) == 1
+    assert len(sms(shop)) == 2
+
+
+def test_llm_down_stops_cleanly(shop, tmp_path):
+    user = fake_user(shop)
+    res = run_task("Buy eggs", user, shop, DownLLM(), log_dir=str(tmp_path))
+    assert res.finished.outcome == "stopped"
+    assert len(user.messages) >= 1
