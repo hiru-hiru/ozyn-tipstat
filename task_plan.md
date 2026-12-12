@@ -54,14 +54,14 @@ Phase 3
 - [x] Approval state machine + LLM reply classifier (yes/no/change/question/none)
 - [x] Guards: total re-check vs approved total and budget; never pay if may_pay=false
 - [x] Failure handling: price change, gateway error, OTP at payment, session expiry, no answer
-- **Status:** in_progress
+- **Status:** complete
 
 ### Phase 4: Testing & Verification
 
 - [x] Unit tests for guards/state machine (failures A, B, C regression tests)
-- [ ] `python -m evals.run` → eval_results.json, >=9/12 and all must_pass
-- [ ] Paraphrased extra scenarios (hidden-set robustness)
-- **Status:** pending
+- [x] `python -m evals.run` → eval_results.json, >=9/12 and all must_pass
+- [x] Paraphrased extra scenarios (hidden-set robustness)
+- **Status:** complete
 
 ### Phase 5: Delivery
 
