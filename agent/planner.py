@@ -6,6 +6,7 @@ import re
 from typing import Literal
 
 from agent.contract import (
+    Item,
     ContractError,
     Line,
     NeedApproval,
@@ -57,6 +58,7 @@ _BRIEF_TOOL = [
                 },
             },
             "question": {"type": ["string", "null"]},
+            "pack_note": {"type": ["string", "null"]},
             "budget": {
                 "type": ["object", "null"],
                 "properties": {
@@ -93,6 +95,24 @@ _REPLY_TOOL = [
             "question": {"type": ["string", "null"]},
         },
         ["intent", "reason", "items", "question"],
+    )
+]
+_REVISE_TOOL = [
+    tool(
+        "write_order",
+        "Write the full new order in whole shop packs.",
+        {
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {"query": {"type": "string"}, "quantity": {"type": "integer"}},
+                    "required": ["query", "quantity"],
+                },
+            },
+            "pack_note": {"type": ["string", "null"]},
+        },
+        ["items", "pack_note"],
     )
 ]
 _CART_TOOL = [
@@ -139,6 +159,9 @@ _BRIEF_SYS = (
     "milk in 1 L packs, bread in 400 g loaves, curd in 500 g tubs. "
     "For a lookup, list the item(s) asked about with quantity 1.\n"
     "- question: for a lookup, the user's question; null for a purchase.\n"
+    "- pack_note: null when the amount asked is a whole number of packs, or no amount is given. "
+    "Only when it is not (e.g. half a litre of milk, 6 eggs, 250 g of curd): one short sentence to the user saying "
+    "what they asked for, what size the shop sells, and how many packs you put in the order.\n"
     "- budget: null if no spending limit is mentioned, else {amount_inr: int, inclusive: bool}. "
     "Use inclusive=false for strict wording ('under', 'below', 'less than'). "
     "Use inclusive=true for inclusive wording ('up to', 'at most', 'no more than', 'max', 'maximum', 'within')."
@@ -149,11 +172,22 @@ _REPLY_SYS = (
     "- approve: clear yes ('yes', 'ok', 'sure', 'go ahead', 'place it', 'buy it', 'fine').\n"
     "- decline: clear no/cancel ('no', 'cancel', 'never mind'). If they say they only wanted the price/info, "
     "set reason='wanted_info_only'.\n"
-    "- change: user wants to change items or quantities. Put the FULL updated item list in items "
-    "(keeping unchanged items from the brief).\n"
+    "- change: user wants to change items or quantities, by any amount, even a part pack "
+    "('half a litre more'). Put the FULL updated item list in items (keeping unchanged items from the brief).\n"
     "- question: user asks a question about delivery, items, or total; put it in question.\n"
     "- moved_on: user changed the subject or gave up ('forget it', 'nothing to add', off-topic).\n"
     "- unclear: hesitant ('hmm') or asks for an unsupported payment method (e.g. 'use my other card')."
+)
+_REVISE_SYS = (
+    "The user is changing a FreshCart order. Call write_order with the FULL new order.\n"
+    "Quantities are whole shop packs, never litres, grams or single eggs: eggs come in packs of 12, "
+    "milk in 1 L packs, bread in 400 g loaves, curd in 500 g tubs.\n"
+    "- items: every item still wanted as {query, quantity}. Keep unchanged items. query is the product name "
+    "only, without a size. quantity is the smallest number of packs that covers the amount wanted "
+    "(a dozen eggs = 1, two dozen = 2, 30 eggs = 3, 1.5 L of milk = 2).\n"
+    "- When the user adds to an amount, add to what they really asked for (see the earlier note), then round up.\n"
+    "- pack_note: null if every amount the user wants is a whole number of packs. Otherwise one short sentence "
+    "to the user saying what they asked for, what size the shop sells, and how many packs are in the order."
 )
 _CART_SYS = (
     "Check whether the checkout cart lines match the requested items and quantities in the brief. "
@@ -213,6 +247,30 @@ def read_otp(llm: LLM, reply: str) -> str | None:
     return None
 
 
+def _pack_note(raw: object) -> str | None:
+    note = str(raw or "").strip()
+    return None if note.lower() in ("", "null", "none") else note
+
+
+def revise_order(llm: LLM, brief: TaskBrief, reply: str) -> tuple[tuple[Item, ...], str | None] | None:
+    """Turn a change to the order into whole shop packs; None if the model gives no usable order."""
+    current = ", ".join(f"{it.quantity} x {it.query}" for it in brief.items)
+    prompt = (
+        f"Current order, in packs: {current}\n"
+        f"First message: {brief.user_message}\n"
+        f"Earlier note to the user: {brief.pack_note or 'none'}\n"
+        f"The user's change: {reply}"
+    )
+    tc = llm.call("revise", _REVISE_SYS, prompt, _REVISE_TOOL)
+    if not tc or tc.name != "write_order":
+        return None
+    try:
+        items = parse_items(tc.args.get("items"))
+    except ContractError:
+        return None
+    return items, _pack_note(tc.args.get("pack_note"))
+
+
 def write_brief(llm: LLM, message: str, task_kind: Literal["purchase", "lookup"]) -> TaskBrief:
     """Turn the user message into a validated TaskBrief (1 retry on ContractError)."""
     prompt = f"Task kind: {task_kind}\nUser message: {message}"
@@ -239,6 +297,7 @@ def write_brief(llm: LLM, message: str, task_kind: Literal["purchase", "lookup"]
             items=items,
             question=question,
             budget=budget,
+            pack_note=_pack_note(tc.args.get("pack_note")),
         )
     assert last_err is not None
     raise last_err
@@ -277,7 +336,7 @@ def classify_reply(
         try:
             items = parse_items(tc.args.get("items"))
         except ContractError:
-            return ReplyIntent("unclear", None, None, None)
+            items = None  # e.g. "24 eggs" as 24 packs; revise_order reads the reply itself
         return ReplyIntent("change", reason, items, question)
 
     return ReplyIntent(intent, reason, None, question)

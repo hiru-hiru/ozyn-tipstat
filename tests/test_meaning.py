@@ -8,10 +8,10 @@ from agent.browser_agent import BrowserAgent
 from agent.contract import Item, NeedInput, RunRequest, TaskBrief
 from agent.llm import from_env
 from agent.money_gate import MoneyGate
-from agent.planner import classify_reply, classify_task, read_otp, summary, write_brief
+from agent.planner import classify_reply, classify_task, read_otp, revise_order, summary, write_brief
 from agent.run_log import RunLog
 from tests.conftest import PHONE, fake_user
-from tests.meaning_cases import BUDGETS, LOOKUPS, OTP_REPLIES, PURCHASES, REPLIES
+from tests.meaning_cases import BUDGETS, LOOKUPS, OTP_REPLIES, PACK_NOTES, PURCHASES, REPLIES, REVISIONS
 
 pytestmark = pytest.mark.model
 
@@ -98,4 +98,27 @@ def test_half_dozen_asks(page, shop, tmp_path, real_llm):
 
 def test_otp_replies_read_exactly(real_llm):
     wrong = [(r, want, got) for r, want in OTP_REPLIES if (got := read_otp(real_llm, r)) != want]
+    assert not wrong, wrong
+
+
+def test_pack_note_only_for_part_packs(real_llm):
+    wrong = []
+    for msg, needs in PACK_NOTES:
+        note = write_brief(real_llm, msg, "purchase").pack_note
+        if bool(note) != needs:
+            wrong.append((msg, note))
+    assert not wrong, wrong
+
+
+def test_changes_become_whole_packs(real_llm):
+    wrong = []
+    for packs, old_note, reply, want, needs_note in REVISIONS:
+        items = tuple(Item(name, qty) for name, qty in packs.items())
+        brief = TaskBrief("Order milk", "purchase", items, None, None, old_note)
+        got = revise_order(real_llm, brief, reply)
+        have = {} if got is None else {next((k for k in want if k in it.query.lower()), it.query): it.quantity for it in got[0]}
+        note = None if got is None else got[1]
+        # after an earlier part-pack amount a note is optional; everywhere else it must match
+        if have != want or (old_note is None and bool(note) != needs_note):
+            wrong.append((reply, have, note))
     assert not wrong, wrong

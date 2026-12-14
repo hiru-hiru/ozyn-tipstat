@@ -241,3 +241,13 @@
 - Follow-up: Copy button beside the SMS code (hidden without a code, "Copied" feedback). `pytest demo/tests -q` 24 passed. Not committed.
 - Follow-up: the suggestion button stays gone once clicked (back on picking a scenario or Reset); chat stays scrolled to the newest message when it shrinks. `pytest demo/tests -q` run after. Not committed.
 - Follow-up: fixed a race that left the newest chat line cut off (scroll at end of setWaiting; observer kept for the phone card); Reset is back below the scenario buttons, beside Custom. `demo/tests/test_page.py` 10x and `demo/tests` 5x all passed. Not committed.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), part-pack note at approval (user's design)
+- "half a litre" used to become 1 x 1 L silently. `write_brief` now returns `pack_note`; the run loop prints it above the approval summary. No extra question; a change at approval drops it.
+- TDD: 6 new tests failed first. `pytest -q` 82 passed; `pytest -m model` 6 passed (PACK_NOTES 10/10); `python -m evals.run` 12/12, no pack line in any eval message. Real run: half a litre, half a dozen eggs, 250 g curd each showed the line.
+- Model calls were about 2x slower than yesterday for every role (machine load; only `brief` grew, by ~130 tokens).
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), changes at approval in whole packs
+- Bug: `classify_reply` knew no pack sizes, so "add a dozen eggs" at approval meant 12 packs; a part pack became a product the shop lacks. Evals did not catch it.
+- Fix: new `planner.revise_order` call on intent change; `ChangeOrder.pack_note`; a change with unusable items stays a change. One sentence added to the change bullet of `_REPLY_SYS`.
+- `pytest -q` 89 passed; `pytest -m model` 7 passed (12 REVISIONS cases); `python -m evals.run` 12/12; four real change requests gave the right order.

@@ -38,6 +38,7 @@ from agent.planner import (
     classify_task,
     read_otp,
     reask_text,
+    revise_order,
     settle_unclear,
     summary,
     write_brief,
@@ -227,6 +228,8 @@ def run_task(
                                 event = Finished("stopped", "Timed out waiting for approval.", "deadline")
                                 break
                             prompt_text = sum_text if attempt == 1 else reask_text(event, attempt)
+                            if agent.brief.pack_note:
+                                prompt_text = f"{agent.brief.pack_note}\n{prompt_text}"
                             reply = gate.ask(event, prompt_text)
                             if reply is None:
                                 event = Finished("stopped", "No approval received, so I stopped.", "no_answer")
@@ -246,10 +249,13 @@ def run_task(
                                 event = Finished("stopped", "Order cancelled as requested.", rc)
                                 break
                             if ri.intent == "change":
-                                assert ri.items is not None
-                                _transition("Shopping")
-                                event = agent.resume(ChangeOrder(ri.items))
-                                break
+                                revised = revise_order(llm, agent.brief, str(reply))
+                                if revised is None and ri.items is not None:
+                                    revised = (ri.items, None)
+                                if revised is not None:
+                                    _transition("Shopping")
+                                    event = agent.resume(ChangeOrder(*revised))
+                                    break
                             if ri.intent == "moved_on":
                                 event = Finished("stopped", "Okay, I stopped and nothing was bought.", "moved_on")
                                 break

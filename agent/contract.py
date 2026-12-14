@@ -39,6 +39,7 @@ class TaskBrief:
     items: tuple[Item, ...]
     question: str | None
     budget: Budget | None
+    pack_note: str | None = None  # shown with the approval when the amount asked is not whole packs
 
 
 @dataclass(frozen=True)
@@ -117,6 +118,7 @@ class Approve:
 @dataclass(frozen=True)
 class ChangeOrder:
     items: tuple[Item, ...]
+    pack_note: str | None = None
 
 
 @dataclass(frozen=True)

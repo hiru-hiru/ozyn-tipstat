@@ -195,6 +195,7 @@ class BrowserAgent:
                 items=cmd.items,
                 question=self.brief.question,
                 budget=self.brief.budget,
+                pack_note=cmd.pack_note,
             )
             self.gate.clear()
             self._same_fp_count = 0
