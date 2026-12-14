@@ -64,7 +64,7 @@ def test_scenario_message_is_suggested_then_started_by_send(demo_page):
     suggest = page.locator("#suggest")
     expect(suggest).to_be_hidden()
 
-    page.click('.sbtn[data-k="G"]')
+    page.click('.sbtn[data-k="F"]')
     expect(suggest).to_be_hidden()  # Custom has no message of its own
     page.click('.sbtn[data-k="A"]')
     expect(suggest).to_have_text("Order 1 L milk")
@@ -100,7 +100,7 @@ def test_without_a_scenario_the_chat_starts_custom(demo_page):
     page, got, _, _ = demo_page
     page.fill("#reply", "buy apples")
     page.press("#reply", "Enter")
-    expect(page.locator("#tlist")).to_contain_text("scenario G")
+    expect(page.locator("#tlist")).to_contain_text("scenario F")
     assert got == ["buy apples"]
 
 
@@ -152,15 +152,15 @@ def test_newest_message_stays_visible_when_the_chat_shrinks(demo_page):
     page.wait_for_function(at_bottom, timeout=3000)
 
 
-def test_reset_sits_beside_custom_and_is_not_a_scenario(demo_page):
+def test_reset_sits_below_the_scenarios_and_is_not_one(demo_page):
     page, _, _, http = demo_page
     reset = page.locator("#reset")
     heading = page.get_by_role("heading", name="Scenarios").bounding_box()
-    custom = page.locator('.sbtn[data-k="G"]').bounding_box()
+    custom = page.locator('.sbtn[data-k="F"]').bounding_box()
     box = reset.bounding_box()
     assert box["y"] > heading["y"] + heading["height"]
-    assert custom["y"] <= box["y"] + box["height"] / 2 <= custom["y"] + custom["height"]
-    assert box["x"] > custom["x"] + custom["width"]
+    assert box["y"] >= custom["y"] + custom["height"]  # six scenarios fill both rows, so Reset gets its own
+    assert box["x"] > custom["x"]
 
     reset.click()
     expect(page.locator(".sbtn.sel")).to_have_count(0)

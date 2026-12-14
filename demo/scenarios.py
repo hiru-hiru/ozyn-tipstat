@@ -20,8 +20,7 @@ SCENARIOS = {
         "message": "Order eggs and a litre of milk, but only if the total stays under ₹150",
         "switch": None,
     },
-    "F": {"title": "Gateway error", "message": "Buy a loaf of whole wheat bread", "switch": "pay_fail_once"},
-    "G": {"title": "Custom", "message": "", "switch": None, "custom": True},
+    "F": {"title": "Custom", "message": "", "switch": None, "custom": True},
 }
 
 CUSTOM_SWITCHES = ("price_bump", "otp_at_payment", "pay_fail_once")

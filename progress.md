@@ -295,3 +295,6 @@
 ## 2026-12-14 — Claude Code (Sonnet 5.5), handoff to Antigravity (usage running out)
 - Merged `a3bbe32` into `master`; `pytest` 99 passed and `demo/tests` 26 passed there. Submission folder NOT rebuilt since `a99b753`.
 - Waiting on the user: to try the fixes in the demo, then say whether to rebuild. Full to-do list: `task_plan.md`, `## Next Step`.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), demo: gateway error scenario removed
+- Scenario F removed at the user's request; Custom is now F. Reset sits on its own row (two page tests updated). `pytest demo/tests` 26 passed. The `pay_fail_once` switch is still selectable under Custom; agent and public evals unchanged.
