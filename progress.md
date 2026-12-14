@@ -213,3 +213,5 @@
 - Review fixes applied (Ponytail full): goto check now also maps `\` to `/` and drops tab/CR/LF before `unquote` (all 4 probe paths refused, real Chromium); LLM retry only on 429/5xx. `pytest -q`: 73 passed. `python -m evals.run`: 12/12 PASS; `eval_results.json` overwritten with this run.
 - Second `/ponytail-review` (not applied): sleep ~2 s before the 429 retry; add a TimeoutError case (1 try) to the retry test.
 - Still uncommitted; submission zip and PDF still built from master 183fb51 (without these fixes).
+- Shipped: fix commit `04d13ad` fast-forwarded into `master`; `pytest` on master 73 passed. Submission folder rebuilt from `04d13ad`: code zip (`git archive`, same layout as before), `3_eval_results.json` (12/12 run of 14 Dec), `SUBMISSION.md` (commit, 73 tests, eval date). Design note PDF, `5_skipped.md`, `6_ai_usage_report.md` unchanged (sources unchanged since 3d4a771). `pytest` on the unzipped export: 73 passed. Old zip/eval/index backed up in the session scratchpad only.
+- Not done: second `/ponytail-review` points (2 s wait before the 429 retry; TimeoutError test case). Screen recording and email still open.

@@ -15,6 +15,7 @@ Submit by Mon 14 Dec 2026 23:59 IST: a working Playwright + LLM agent in `agent/
 - Extra combo scenario (`tests/extra_scenarios.json`): 1/1 passed.
 - 2026-12-13 (Claude Code, Sonnet 5.5): delivery docs done (`README.md`, `AI_USAGE.md`, `SKIPPED.md`, context doc §7); `-m model` 4/4 and public evals 12/12 x3 on current code.
 - 2026-12-14: AI_USAGE.md rewritten for readers without the chat; all delivery docs merged into `master`.
+- 2026-12-14: Ponytail audit fixes shipped (`04d13ad`: /mock path check, one LLM retry on 429/5xx); master 73 tests, evals 12/12; submission folder rebuilt from `04d13ad`.
 - Next: final read-through → decide on working files (`AGENTS.md`, `notes/email_tipstat_model.md`, `design_draft.md`, `design_context.md`, `concepts_brief.md`) → screen recording <5 min → email to `praneeth@tipstat.com`.
 
 ## How to resume in any tool (Claude Code, Antigravity, a local model)
