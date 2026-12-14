@@ -342,3 +342,7 @@
 - Submission folder: `2_code_freshcart-purchase-agent.zip` rebuilt from `49ea959` the same way as before (git tree under `freshcart-purchase-agent/`, without `AGENTS.md` and `notes/email_tipstat_model.md`; same 126 entries). `3_eval_results.json` = the 12/12 run on the fixed code. SUBMISSION.md: commit `49ea959`, 100 tests. Old copies in the session scratchpad.
 - On the unzipped export: `pytest` 100 passed, `pytest demo/tests` 26 passed. `pytest -m model` (7 passed) and evals ran on the same code in the worktree, not on the export.
 - Not changed: `6_ai_usage_report.md` and the design note do not mention this fix.
+
+## 2026-12-14 — Claude Code (Opus 5.5), skipped list: three stress-test items added
+- `SKIPPED.md`, "Not built": slow shop pages (stress issue 1), guessing an unclear approval reply (issue 7), an item running out at Pay re-added silently. User's reason: the evals are scripted, not real users or a real network, but these need considering for real use. Copied to `5_skipped.md`; code zip rebuilt from this commit.
+- Checked the stress case "Pay button shows another amount": it goes through the same code path as a price change after yes (`money_gate.pay` refuses → `browser_agent` re-reads checkout → new approval). The re-ask is the plain summary, with no words saying why; for a price change the new total shows the change, for a wrong Pay label the same total is asked again. Left for the user to decide.
