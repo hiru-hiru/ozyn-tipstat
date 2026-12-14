@@ -370,3 +370,7 @@
 - `README.md`: the starter repo's candidate-facing voice removed (title, intro, "your agent", "we grade", the pass/present lines); "layer-1" and "Merge rule" reworded.
 - `SUBMISSION.md` (submission folder only): commit hash dropped; the checks paragraph split into bullets.
 - Design note not changed (its PDF cannot be re-rendered with the old script).
+
+## 2026-12-14 — Claude Code (Opus 5.5), design note cleaned and PDF rebuilt
+- `purchase_agent.md`: links to other files removed (status "results in context §7", the "Detail: context, implementation plan; full design is older background, superseded" sentence, "Diagram as PDF"); "§4 layer-2 checks" and "layers 1 and 2" reworded; status now "public evals pass 12/12" (the three-runs claim was for an earlier version). Diagram title "(from purchase_agent.md)" and its subtitle removed in `make_state_diagram.py`; PNG/PDF regenerated.
+- PDF re-rendered with a new script (markdown → HTML → Playwright Chromium, A4, Helvetica, 16 mm margins, diagram embedded as PNG, page numbers): 4 pages, room left on page 4. Script kept in the session scratchpad only.

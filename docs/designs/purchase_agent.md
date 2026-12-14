@@ -2,11 +2,11 @@
 
 * **Author:** Hirthik
 * **Date:** 2026-12-12, updated 2026-12-14
-* **Status:** Implemented in `agent/`; public evals 12/12 in three runs (results in [context](purchase_agent_context.md) §7)
+* **Status:** Implemented in `agent/`; public evals pass 12/12
 
-**Context.** The agent buys groceries, or checks prices, on FreshCart (a local test shop) and reaches the user only through `chat` (`say`, `ask`, `request_otp`, `request_approval`, `send_payment_qr`). The evals call `run(message, chat, shop_url)` with a 600 s limit. Pay creates the order and shows a UPI QR for the user. The old agent failed three ways: **A**, a yes started a second run and OTP; **B**, asking for approval ended the job; **C**, a keyword list read price checks as purchases. Root cause: whether and when to pay lived in prompt wording. Sections 1–5 answer Q1–Q5. Detail: [context](purchase_agent_context.md), [implementation plan](purchase_agent_impl_plan.md); [full design](purchase_agent_full.md) is older background, superseded where different.
+**Context.** The agent buys groceries, or checks prices, on FreshCart (a local test shop) and reaches the user only through `chat` (`say`, `ask`, `request_otp`, `request_approval`, `send_payment_qr`). The evals call `run(message, chat, shop_url)` with a 600 s limit. Pay creates the order and shows a UPI QR for the user. The old agent failed three ways: **A**, a yes started a second run and OTP; **B**, asking for approval ended the job; **C**, a keyword list read price checks as purchases. Root cause: whether and when to pay lived in prompt wording. Sections 1–5 answer Q1–Q5.
 
-**The principle.** The model decides what things *mean*: what the user wants, what a reply says, which button to press. Code decides what is *allowed*: whether this run may pay, and whether this cart at this total has a recorded yes. A prompt edit can make the agent less accurate, but it cannot make it pay without a reply classified as `approve` for the exact cart and total on screen, or end its job at the approval; misclassified replies are caught by the §4 layer-2 checks.
+**The principle.** The model decides what things *mean*: what the user wants, what a reply says, which button to press. Code decides what is *allowed*: whether this run may pay, and whether this cart at this total has a recorded yes. A prompt edit can make the agent less accurate, but it cannot make it pay without a reply classified as `approve` for the exact cart and total on screen, or end its job at the approval. The real-model checks in section 4 test how replies are read before any prompt or model change ships.
 
 ## How it works
 
@@ -51,7 +51,7 @@ stateDiagram-v2
     Unknown --> [*]
 ```
 
-[Diagram as PDF](../diagrams/state_diagram.pdf). After a sign-in the cart survives in the shop's cookie; same lines and same total with a recorded yes → pay without asking; anything changed → budget check and a new ask. `NeedOtp` is raised only after the shop has sent the code (on reaching `/verify`, or after the `/pay/otp` redirect); asking earlier gets a stale or missing code.
+After a sign-in the cart survives in the shop's cookie; same lines and same total with a recorded yes → pay without asking; anything changed → budget check and a new ask. `NeedOtp` is raised only after the shop has sent the code (on reaching `/verify`, or after the `/pay/otp` redirect); asking earlier gets a stale or missing code.
 
 **Limits and actions, in code.** One step cap, topped up on progress (cart count changes or a new URL path); a loop guard stops when URL, page text and cart count are the same 3 steps in a row; `deadline_s` = 480 s, checked before each model and chat call, and no Pay click starts after it; model-call timeouts; caps on OTP sends and re-logins, and 2 `NeedInput` per run (a reply that does not answer counts as no answer). Actions: click (repeatable up to 20 times on one button, never Pay), type, goto, done, `skip_item` (leave out an unavailable item; it can only shrink the order, and the approval says so), `ready_to_pay` (only when `may_pay`). Pay stays listed to the model, but a click on it is intercepted and never reaches the page: in a purchase, code reads the checkout and returns `NeedApproval`, or hands over to the gate if a yes for this cart and total is recorded; with `may_pay` False the run ends `stopped`, never asking. `done` at checkout is refused in a purchase. `type` never presses Enter; `goto` stays in `shop_url`.
 
@@ -151,7 +151,7 @@ A missing or invalid tool call counts as `unclear`. **Re-ask** only after `quest
 2. **Real-model meaning checks** (every prompt or model change; new wordings, never eval texts): ~40 lookups/purchases through both calls, ~15 budget wordings, ~30 approval replies. **One lookup given `may_pay`, one wrong budget, or one non-yes read as `approve` fails.**
 3. **Public evals, three runs, before each release**: all must-pass every time, ≥75% overall; a must-pass failure blocks the release.
 
-**Merge rule:** a prompt or model change merges only when layers 1 and 2 (one README command) are green.
+**Merge rule:** a prompt or model change merges only when checks 1 and 2 pass (one README command).
 
 ## 5. Q5: Measuring it
 

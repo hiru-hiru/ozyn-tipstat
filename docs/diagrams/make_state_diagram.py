@@ -1,4 +1,4 @@
-"""Draw the design_draft.md state diagram as inline SVG, print to PDF + PNG.
+"""Draw the design note's state diagram as inline SVG, print to PDF + PNG.
 Usage: make_state_diagram.py <output path prefix>   (writes <prefix>.pdf and <prefix>.png)"""
 import sys
 from playwright.sync_api import sync_playwright
@@ -93,8 +93,7 @@ svg = "\n".join(s)
 html = f'''<html><head><meta charset="utf-8"><style>
 body{{margin:0;padding:24px 30px;font-family:Helvetica,Arial,sans-serif;background:#fff;width:{W}px}}
 h1{{font-size:26px;margin:0 0 4px}} p{{margin:0 0 10px;color:#555;font-size:14px}}
-</style></head><body><h1>FreshCart agent: run state diagram (from purchase_agent.md)</h1>
-<p>Same states and transitions as the Mermaid block in docs/designs/purchase_agent.md, section "How it works".</p>
+</style></head><body><h1>FreshCart agent: run states</h1>
 {svg}</body></html>'''
 
 prefix = sys.argv[1]
