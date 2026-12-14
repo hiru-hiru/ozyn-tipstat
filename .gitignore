@@ -5,3 +5,14 @@ screenshot.png
 payment_qr.png
 runs/
 .superpowers/
+.DS_Store
+.claude/
+notes/email_tipstat_model.md
+concepts_brief.md
+design_draft.md
+design_context.md
+docs/designs/purchase_agent_context.md
+docs/designs/purchase_agent_full.md
+docs/designs/purchase_agent_impl_plan.md
+docs/designs/review/
+docs/superpowers/
