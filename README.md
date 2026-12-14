@@ -8,10 +8,29 @@ The assignment is in `PROBLEM_STATEMENT.md`. This repo gives you everything arou
 ```bash
 python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 playwright install chromium
-cp .env.example .env && set -a && source .env && set +a   # or export LLM_BASE_URL, LLM_MODEL, LLM_API_KEY
+export LLM_BASE_URL="http://127.0.0.1:9000/v1" LLM_MODEL="your-model-name" LLM_API_KEY="your-key"   # edit first
 pytest                                                   # layer-1 unit & integration suite (no LLM)
 python -m evals.run                                      # all 12 public scenarios -> eval_results.json
 ```
+
+Command 3 takes any OpenAI-compatible endpoint that supports tool calling. Skip it if the three variables are already exported; the names are also listed in `.env.example`.
+
+| Provider | `LLM_BASE_URL` | `LLM_MODEL` |
+| --- | --- | --- |
+| Local oMLX (what this was built and measured on) | `http://127.0.0.1:9000/v1` | `Qwen4-35B-A3B-oQ4e-mtp` |
+| Ollama | `http://127.0.0.1:11434/v1` | a pulled model with tool support |
+| OpenAI | `https://api.openai.com/v1` | a model with function calling |
+
+Only the local oMLX row has been run.
+
+**Also in this repo**
+
+| Deliverable | Where |
+| --- | --- |
+| Design note | [`docs/designs/purchase_agent.md`](docs/designs/purchase_agent.md) |
+| Eval results | [`eval_results.json`](eval_results.json) |
+| What was skipped, and why | [`SKIPPED.md`](SKIPPED.md) |
+| AI usage report | [`AI_USAGE.md`](AI_USAGE.md) |
 
 **Merge rule (prompt or model changes):**
 
@@ -26,9 +45,9 @@ pytest && pytest -m model
 | `shop/app.py` | FreshCart, a fake grocery shop: search, cart, OTP sign-in, payment summary, UPI QR. Run `python -m shop.app`, open http://127.0.0.1:5050 |
 | `chat.py` | The chat app. Your agent talks to the user only through `say`, `ask`, `request_otp`, `request_approval`, `send_payment_qr`. `TerminalChat` lets you play the user |
 | `shop/mock_client.py` | The user's side of the mocks (reading the SMS inbox, scanning the QR). Only the chat stand-ins use it |
-| `agent/main.py` | Your starting point. Keep the `run(message, chat, shop_url)` signature |
+| `agent/` | The purchase agent. `main.py` has `run(message, chat, shop_url)`; `run_loop.py` drives the planner (`planner.py`) and browser agent (`browser_agent.py`); `money_gate.py` holds the money rules |
 | `evals/` | The public eval set and its runner. It starts your agent in its own process for each scenario. We grade with our own copy plus a hidden set |
-| `tests/` | Scripted Playwright walks through the shop, no LLM. Read them to see the page selectors |
+| `tests/` | Unit and integration tests with a fake model (`pytest`), and real-model meaning checks (`pytest -m model`) |
 
 Try it by hand: `python -m shop.app` in one terminal, `python -m agent.main` in another.
 

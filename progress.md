@@ -183,3 +183,20 @@
     3. `agent/browser_agent.py` `_pay()` handles `not may_pay` and `ValueError` from `read_checkout` on `refused` (`test_pay_refused_with_empty_cart_stops_cleanly`).
   - Deferred Minors: `_handle_pay_trigger` `ValueError` guard (`agent/browser_agent.py:413`), `http.client.HTTPException` catch (`agent/llm.py:92`), `browser` context manager in `agent/run_loop.py:139-143`, strict-budget equal wording (`agent/run_loop.py:183`).
   - Stopped `caffeinate -i` daemon.
+
+## 2026-12-13 — Claude Code (Sonnet 5.5), orientation only
+- Read plan/findings/progress; checked repo. `pytest -q` (main checkout's .venv): 67 passed, 4 deselected. Evals and `-m model` not re-run.
+- Open: eval_results.json predates fix commit 7e4743d; README step 3 (`cp .env.example .env && source`) blanks already-exported LLM_MODEL / LLM_API_KEY and overwrites an existing .env; no AI usage report; skipped list exists only in docs/designs/purchase_agent_context.md §6, §7 Results unfilled; recording and submission email not done.
+- No code or deliverables changed.
+
+## 2026-12-13 — Claude Code (Sonnet 5.5), delivery docs (user: "start 1-4")
+- README: step 3 now `export`s the three LLM_* variables (old `cp .env.example .env && source` blanked exported keys); provider table; links to deliverables.
+- New: AI_USAGE.md (prompts quoted from Claude Code transcripts; Antigravity chats not included), SKIPPED.md (moved from context doc §6); context doc §7 Results filled.
+- `pytest -m model`: 4/4 (purchases 19/20, 0 lookups may_pay, budgets 15/15, 0 non-yes as approve). `python -m evals.run` x3: 12/12 each; eval_results.json = run 3. tests/extra_scenarios.json run, output in session scratchpad only.
+- §5 numbers from 36 run logs: 1.0 OTP per paid order, 21/21 yes->paid, 0/3 lookups asked approval.
+- Not verified: README install from a clean clone; providers other than oMLX. Nothing committed.
+
+## 2026-12-14 — Claude Code (Opus 5.5), review of the delivery-docs session, then merge
+- Checked the uncommitted work from worktree `senior-developer-consultation-49731f`: `pytest -q` 67 passed; §5 numbers in the context doc §7 confirmed from `runs/`. The averages (9.2 calls, 6,900 tokens) had included the 37th log (the extra scenario); corrected to the 36 eval logs: 9.3 calls, about 6,900 tokens (6,940), median call 0.86 s.
+- Rewrote `AI_USAGE.md` for readers without the chat: decisions as question / my words / result, Option A/B and page-view options spelled out, EGM and skills explained, jargon in "What the AI got wrong" expanded. Facts unchanged except quotes cleaned of typos.
+- Brought those changes into branch `claude/senior-dev-consultation-review-01bf7c`, committed, merged into `master`.

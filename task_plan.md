@@ -13,7 +13,9 @@ Submit by Mon 14 Dec 2026 23:59 IST: a working Playwright + LLM agent in `agent/
 - Layer-2 real-model meaning checks: 4/4 passed.
 - Public evals (`python -m evals.run`): 12/12 (100%) across 3 consecutive runs; `eval_results.json` force-added.
 - Extra combo scenario (`tests/extra_scenarios.json`): 1/1 passed.
-- Next: Phase 5 delivery (screen recording <5 min, skipped-list & AI usage report polish, email to `praneeth@tipstat.com`).
+- 2026-12-13 (Claude Code, Sonnet 5.5): delivery docs done (`README.md`, `AI_USAGE.md`, `SKIPPED.md`, context doc §7); `-m model` 4/4 and public evals 12/12 x3 on current code.
+- 2026-12-14: AI_USAGE.md rewritten for readers without the chat; all delivery docs merged into `master`.
+- Next: final read-through → decide on working files (`AGENTS.md`, `notes/email_tipstat_model.md`, `design_draft.md`, `design_context.md`, `concepts_brief.md`) → screen recording <5 min → email to `praneeth@tipstat.com`.
 
 ## How to resume in any tool (Claude Code, Antigravity, a local model)
 

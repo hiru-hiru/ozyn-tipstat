@@ -61,11 +61,7 @@ On my 10-reply benchmark, Qwen4 classified 9 of 10 the same way on every run. It
 
 ### Skipped, and why
 
-* **Crash recovery across a process restart.** The evals never restart a run, and a leftover state file could break the next scenario. A real deployment needs it, and `purchase_agent.md` §3 gives the design.
-* **Waiting indefinitely for a decisive answer, with reminders.** This is a controlled test with scripted replies. The agent stops when replies stop making progress (`purchase_agent.md` §2).
-* **Payment methods other than UPI QR.** FreshCart has none. "Use my other card" is explained to the user and asked again.
-* **CAPTCHA, other shops, and carts that empty behind a proxy.** FreshCart has none of these. The design covers them with `NeedInput`, the stop exit, and re-checking the total at Pay, but none of them is tested.
-* **A second-model eval run.** This is planned, and is skipped only if time runs out. See the limits below.
+See [`SKIPPED.md`](../../SKIPPED.md).
 
 ### Assumptions
 
@@ -82,4 +78,27 @@ On my 10-reply benchmark, Qwen4 classified 9 of 10 the same way on every run. It
 
 ## 7. Results
 
-*(To fill in after the evals: `eval_results.json` summary, three runs, and the `purchase_agent.md` §5 numbers computed from the run logs.)*
+Measured on 13 Dec 2026 with Qwen4-35B-A3B on a local oMLX server.
+
+**Public evals** (`python -m evals.run`): 12/12 in each of three consecutive runs. [`eval_results.json`](../../eval_results.json) is the third. Scenarios took 3 to 25 s each, against a 600 s limit.
+
+**Real-model meaning checks** (`pytest -m model`, new wordings, not eval texts): 4/4 tests passed.
+
+| Check | Result |
+| --- | --- |
+| Lookups (20) given permission to pay | 0 |
+| Purchases (20) recognised | 19; one was not classified, which leads to a clarifying question, not a payment |
+| Budgets (15) read exactly | 15 |
+| Non-yes replies (30 replies in the set) read as `approve` | 0; one "forget it, never mind" was read as `decline` instead of `moved_on`, and both stop |
+
+**The `purchase_agent.md` §5 numbers**, from the 36 run logs of the three eval runs:
+
+| Number | Result | Target |
+| --- | --- | --- |
+| Sign-in OTPs per paid order | 1.0 (21 over 21) | 1.0 |
+| Yeses to the final total that ended `paid` in the same run | 21 of 21 | at least 98% |
+| Lookups that asked approval or reached Pay | 0 of 3 | 0 |
+
+Guardrails: in all 12 scenarios of `eval_results.json`, each paid total equalled the last approved total and its QR amount, and no run made two orders. The logs show no errors. Each run made 9.3 model calls and used about 6,900 tokens on average; the median call took 0.86 s.
+
+These are 12 scripted scenarios on one model, run three times at temperature 0, so they show the paths work, not production rates.
