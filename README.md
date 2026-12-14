@@ -47,13 +47,22 @@ pytest && pytest -m model
 | `agent/` | The purchase agent. `main.py` has `run(message, chat, shop_url)`; `run_loop.py` drives the planner (`planner.py`) and browser agent (`browser_agent.py`); `money_gate.py` holds the money rules |
 | `evals/` | The public eval set and its runner. It starts the agent in its own process for each scenario |
 | `tests/` | Unit and integration tests with a fake model (`pytest`), and real-model meaning checks (`pytest -m model`) |
-| `demo/` | The live demo page (see Live demo below) |
+| `demo/` | The live demo page, wired to the real agent, for testing, debugging and tracing runs (see Live demo below) |
 
 Try it by hand: `python -m shop.app` in one terminal, `python -m agent.main` in another.
 
 ## Live demo
 
-A browser page that runs the real agent against the shop and the model, and shows everything at once: the chat, the phone that receives the sign-in code, the agent's browser as live video, the current state, and a timeline of what the money gate allowed or refused.
+> **This is not a mock-up.** The demo page is wired to the real project: it runs the same `agent/` code, against the same shop, with the model in your `.env`. Nothing is scripted unless you set `DEMO_FAKE_RUN=1`.
+
+That makes it a tool, not only a showcase. Use it to **test** a new message or reply, to **debug** a run that went wrong, and to **trace** what the assistant did and why. One window shows:
+
+- the chat and the phone that receives the sign-in code, where you play the user
+- the agent's browser as live video, with the element it is about to click highlighted
+- every model call: the step that made it (writing the brief, reading a reply, a browser action and so on), the tool the model chose, its arguments and how long it took
+- every state change, and each money-gate check (does the cart match the approved one, is the total within budget) with its result
+
+The demo only observes: it wraps the agent's functions at runtime and never changes what they return, so the agent makes the same decisions it would without the demo.
 
 ```bash
 python -m shop.app          # 1. the shop on http://127.0.0.1:5050
