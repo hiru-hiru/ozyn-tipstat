@@ -6,9 +6,9 @@ I used AI for design, code, tests and writing. Below: which tool did what, the m
 
 | Tool | Used for |
 | --- | --- |
-| Claude Opus 5.5 (Claude Code) | Reading the brief, shop and evals; researching free APIs and local models; the model benchmark; the design interview; the design note and implementation plan; code audits; the stress test and its fixes; the model plug-in check; packaging the submission |
+| Claude Opus 5.5 (Claude Code) | Reading the brief, shop and evals; researching free APIs and local models; the model benchmark; the design interview; the design note and implementation plan; code audits and fixes; the model plug-in check; packaging the submission |
 | Claude Opus 5.5 reviewer agents | Design reviews by fresh agents that saw only the written design, not our chat, each through one lens (comprehension, design, structure, simplicity, implementation readiness and others). Anything that lived only in the conversation showed up as a gap. Reports are in `docs/designs/review/` |
-| Claude Sonnet 5.5 (Claude Code) | The page-view prototype, the redrawn state diagram, the demo page (`demo/`), several fixes after the stress test, first drafts of `SKIPPED.md` and this report |
+| Claude Sonnet 5.5 (Claude Code) | The page-view prototype, the redrawn state diagram, the demo page (`demo/`), several agent fixes, first drafts of `SKIPPED.md` and this report |
 | Gemini (Antigravity) | The agent code and tests, written test-first from the plan; the prompts inside `agent/`; eval debugging; the README. Its code-review agent found 3 bugs, all fixed test-first. Gemini 4 Hydrogen later audited the repo and drafted an update of this report |
 | Qwen4-35B-A3B, local (oMLX) | The model the agent itself runs on, for the planner and the browser agent. All eval results use it |
 | Qwen3.8-27B, local (oMLX) | Benchmarked as a fallback; not used for results |
@@ -38,18 +38,6 @@ The work moved between Claude Code and Antigravity, so `task_plan.md`, `findings
 
 **10. Part packs.** Asked for half a litre, the agent silently added 1 L. The AI first proposed asking a question, then advised only documenting the gap, since an extra question can fail an eval. I proposed adding the smallest number of packs that covers the request, the least surplus, and saying so in the approval message the agent already sends. That was built, then extended to changes at approval.
 
-**11. Which stress-test findings to fix.** I asked: "test the limits of this application using those test cases. It should contain all kinds of chaos that a real world application would face. But try to keep it within the scope of this project." The AI ran 57 cases against the real model; none paid an amount the user had not approved. Where I overruled its advice:
-
-| Finding | AI's advice | My decision |
-| --- | --- | --- |
-| Ten litres of milk hit the step limit | Leave it | Fix: one click can repeat up to 20 times, never on Pay |
-| Every error said "Something went wrong" | Fix only the quantity case | Fix all: the message names what failed |
-| "Order placed" said without checking payment | Leave it | Fix: the agent checks the shop shows the order paid |
-| One unavailable item cancelled the whole order | Ask an extra question, or leave it | My design, below |
-| Slow pages, sign-in button labels, unclear emoji replies, an item running out at Pay | Fix some | Leave them; listed in `SKIPPED.md`, because the evals use a local shop and scripted replies |
-
-On the unavailable item: "if paneer isn't there and egg is there in the list, then it is the browser agent's job to rule out paneer and only include eggs and give out a message saying paneer was not available, right?" That is what was built; code lets the agent only remove a requested item, never add or swap one.
-
 ## What the AI got wrong
 
 | What went wrong | How it was caught |
@@ -66,5 +54,4 @@ On the unavailable item: "if paneer isn't there and egg is there in the list, th
 | Claimed a part pack in a change was rounded up correctly without trying it; the model listed a product the shop does not sell | I asked about risks; it tested and corrected the claim |
 | A reworded browser-prompt line made one unsold item cost three extra searches; all 12 evals still passed | Reading run logs; the rule now applies only to orders with several items |
 | The agent added milk twice and then removed it, because its action history said only "clicked 6" | Seen in a demo run and replayed without the model; each click now records the product and the new cart count |
-| Blamed the slow-page crash on the wrong cause and overstated how likely a reviewer was to hit it; its stress script also let one case's slow payment leak an order into the next case | I asked for detail; it reproduced the crash with a timed probe, corrected both claims, fixed the script and re-ran the set |
 | The README setup overwrote `.env`, blanking keys already set; `eval_results.json` was from before the last code fix | Final delivery checks; fixed and evals re-run |
