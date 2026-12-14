@@ -14,9 +14,7 @@ State: `master` has all code (last agent commit `a3bbe32`, last demo commit `219
 
 **Submission folder rebuilt 2026-12-14 about 19:55 IST from `master` `219dd90`** (design note PDF, code zip without `AGENTS.md` and `notes/email_tipstat_model.md`, eval results 12/12, skipped list, AI usage report, `SUBMISSION.md`).
 
-Left to do (user):
-1. **Screen recording**, under 5 minutes, saved as `4_screen_recording.mov` in the submission folder. Demo scenarios: A Order, B Price check, C Price changes after yes, D Over budget, E Custom.
-2. **Email everything to praneeth@tipstat.com** before 23:59 IST.
+Left to do (user), updated 2026-12-14 20:10 IST: only **the email to praneeth@tipstat.com** before 23:59 IST. The recording is done (`4_screen_recording_under5min.mp4`, 4:58, 95 MB, also in the user's Google Drive). Attach files 1, 2, 3, 5, 6 and link the recording from Drive (set to "Anyone with the link"). Do not send the 148 MB original `4_screen_recording.mp4`.
 
 Stress test files (report, scenarios, `limits.py`) are uncommitted, only in `.claude/worktrees/ponytail-overview-cf1d21/tests/stress/`; `REPORT.md` there describes behaviour before the fixes.
 
