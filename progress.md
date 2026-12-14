@@ -222,10 +222,25 @@
 - Submission code zip rebuilt from the new master. Design note §4 still lists only the safety failures for layer 2 (not changed; PDF unchanged).
 - Cause of the curd miss: the "goods" call returns a tool call with empty arguments (`{}`, raw reply checked) for exactly "I'd like to purchase 500 g curd right now."; the money call says yes. Close variants ("buy ...", no "right now", "Please purchase ...") all classify correctly. Deterministic at temperature 0; the oMLX server does not enforce required tool fields. Effect: one extra "buy or only check?" question, never a wrong payment. Possible fix (not applied, user: leave for now): re-ask once with "kind is missing" on an invalid answer.
 
+## 2026-12-14 — Claude Code (Opus 5.5 main, Sonnet 5.5 worker), live demo page
+- Brainstormed with the user: live runs (replay backup deferred), all six scenarios A-F, story-mode layout, live CDP screencast + the model's numbered page text, user types every reply. Spec `docs/superpowers/specs/2026-12-14-live-demo-page-design.md`, plan `docs/superpowers/plans/2026-12-14-live-demo-page.md`.
+- Built by a Sonnet worker (superpowers TDD/verification + ponytail) in `demo/` (bus, web chat, observe-only hooks, Flask server on :5070 since Chromium blocks :5060, one-file page). Commits 56d4840..a0b0298. Graded code untouched (empty diff vs master for agent/ shop/ evals/ chat.py tests/).
+- Checked by me: `pytest demo/tests -q` 16 passed; graded `pytest -q` 73 passed. Worker ran A-F live through the real runner with a scripted user: all six matched the expected outcomes. I ran A myself in the browser pane (typed code and yes, clicked "I've paid"): paid, 1 approval, 1 code, highlight box on clicks, no console errors.
+- Known limits: video is ~1 frame per page change (frames only while Playwright is busy), shop content shows small in the video panel; demo branch not merged into master.
+
 ## 2026-12-14 — Claude Code (Opus 5.5 main, Sonnet 5.5 worker), OTP reply read by the model
 - Bug found in the demo: a reply like "The otp is 338027" was typed into the shop's code field as-is, so sign-in failed and the run stopped after 3 attempts. User rule: every chat reply goes through the LLM.
 - Fix (worker, TDD): `planner.read_otp` (one model call, role "otp"); code accepts only a 4-8 digit value that is one of the digit runs in the reply. Run loop asks once more on an unreadable reply, then stops `otp_unreadable`; logs `otp_read` found=True/False, never the code. Design note ProvideOtp line updated (the code now passes through the model; local model, but a cloud provider would see it).
 - Checked by me: `pytest -q` 76 passed; `pytest -m model` new `test_otp_replies_read_exactly` passed (worker ran all 5: passed); `python -m evals.run` 12/12 (worker run, eval_results.json committed).
+- Demo: Custom scenario G (free text + optional shop switches price_bump/otp_at_payment/pay_fail_once), worker commit 51fe737; `pytest demo/tests -q` 21 passed; graded diff vs master empty. Demo branch has master merged (OTP fix). Demo server restarted on :5070.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5 worker), demo page: message suggestion replaces the message box
+- Removed the Scenarios message box and Start. A picked scenario shows its message as a button above the chat input; it only fills the box; Send/Enter starts that scenario (with its switch), or G when none is picked. Reset moved into the "Scenarios" heading line to make room.
+- New `demo/tests/test_page.py` (Playwright, fakes). `pytest demo/tests -q` 23 passed; `pytest -q` 76 passed. Not run against the real model or the running demo server. Not committed.
+- Known, unchanged: at 1280x720 the phone card covers Send; use 1440x900 or larger.
+- Follow-up: Copy button beside the SMS code (hidden without a code, "Copied" feedback). `pytest demo/tests -q` 24 passed. Not committed.
+- Follow-up: the suggestion button stays gone once clicked (back on picking a scenario or Reset); chat stays scrolled to the newest message when it shrinks. `pytest demo/tests -q` run after. Not committed.
+- Follow-up: fixed a race that left the newest chat line cut off (scroll at end of setWaiting; observer kept for the phone card); Reset is back below the scenario buttons, beside Custom. `demo/tests/test_page.py` 10x and `demo/tests` 5x all passed. Not committed.
 
 ## 2026-12-14 — Claude Code (Sonnet 5.5), part-pack note at approval (user's design)
 - "half a litre" used to become 1 x 1 L silently. `write_brief` now returns `pack_note`; the run loop prints it above the approval summary. No extra question; a change at approval drops it.

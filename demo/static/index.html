@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FreshCart purchase agent: live demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0b0f16; --card: #141a25; --line: #283246; --ink: #e8ecf4; --mute: #9aa5bb;
+  --panel2: #1b2333; --off-bg: #111722; --off-ink: #6f7b93; --view-bg: #0a0e14; --chrome: #1d2535; --well: #0f141d;
+  --accent: #5558e8; --accent-soft: rgba(99,102,241,.2); --accent-ink: #b4bcff; --accent-line: #4a4fb8;
+  --green: #15803d; --green-soft: rgba(34,197,94,.16); --green-ink: #5eea9a;
+  --amber: #b45309; --amber-soft: rgba(245,158,11,.16); --amber-ink: #fbbf24; --amber-line: #7a5412;
+  --red: #b91c1c; --red-soft: rgba(239,68,68,.18); --red-ink: #ff8a8a;
+  --blue: #1d4ed8; --blue-soft: rgba(59,130,246,.18); --blue-ink: #7fb2ff;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink); background: var(--bg);
+  display: grid; grid-template-rows: auto minmax(0, 1fr) 176px; gap: 14px; padding: 14px 18px 16px;
+}
+h2 { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--mute); margin: 0 0 8px; font-weight: 650; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+
+/* ribbon */
+#ribbon { display: flex; align-items: center; padding: 14px 18px; overflow-x: auto; gap: 0; }
+.brand { font-weight: 700; font-size: 15px; margin-right: 22px; white-space: nowrap; }
+.brand small { display: block; font-weight: 500; font-size: 11px; color: var(--mute); }
+.chip { display: flex; align-items: center; flex: none; }
+.chip + .chip::before { content: ""; width: 22px; height: 2px; background: var(--line); margin: 0 4px; }
+.chip.done + .chip::before, .chip.cur + .chip::before { background: var(--accent); }
+.chip span {
+  padding: 6px 11px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--off-bg);
+  color: var(--off-ink); font-weight: 600; white-space: nowrap; transition: all .25s;
+}
+.chip.done span { color: var(--accent-ink); background: var(--accent-soft); border-color: var(--accent-line); }
+.chip.cur span { color: #fff; background: var(--accent); border-color: var(--accent); animation: pulse 1.4s infinite; }
+.chip.branch span { color: var(--amber-ink); background: var(--amber-soft); border-color: var(--amber-line); }
+.chip.branch.cur span { color: #fff; background: var(--amber); border-color: var(--amber); }
+.chip.ok span { color: #fff; background: var(--green); border-color: var(--green); animation: none; }
+.chip.bad span { color: #fff; background: var(--red); border-color: var(--red); animation: none; }
+.chip.info span { color: #fff; background: var(--blue); border-color: var(--blue); animation: none; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(99,102,241,.6); } 70% { box-shadow: 0 0 0 9px rgba(99,102,241,0); } 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); } }
+
+/* main */
+main { display: grid; grid-template-columns: 470px minmax(0, 1fr); gap: 14px; min-height: 0; }
+.col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.pad { padding: 14px 16px; }
+
+#scen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#reset { grid-column: 3; place-self: center end; }
+.sbtn {
+  text-align: left; padding: 6px 9px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--panel2); font-size: 12.5px;
+  cursor: pointer; font: inherit; color: var(--ink); line-height: 1.25;
+}
+.sbtn b { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 5px; background: var(--accent-soft); color: var(--accent-ink); font-size: 11px; margin-right: 6px; }
+.sbtn small { display: block; color: var(--mute); font-size: 11px; margin-top: 2px; font-family: var(--mono); }
+.sbtn:hover:not(:disabled) { border-color: var(--accent); }
+.sbtn.sel { border-color: var(--accent); background: var(--accent-soft); }
+.sbtn:disabled { opacity: .5; cursor: default; }
+.row { display: flex; gap: 8px; }
+input[type=text] { flex: 1; font: inherit; padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--line); outline: none; min-width: 0; background: var(--panel2); color: var(--ink); }
+input[type=text]:focus { border-color: var(--accent); }
+input:disabled { background: var(--well); }
+input::placeholder { color: var(--off-ink); }
+.btn { font: inherit; font-weight: 650; border: 0; border-radius: 10px; padding: 9px 16px; cursor: pointer; background: var(--accent); color: #fff; }
+.btn:disabled { background: #2a3347; color: #7d889f; cursor: default; }
+.btn.ghost { background: var(--panel2); color: var(--ink); border: 1.5px solid var(--line); }
+
+#sw { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font: 12px var(--mono); color: var(--mute); align-items: center; }
+#sw span { font-family: inherit; }
+#sw label { display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--ink); }
+#sw input { accent-color: var(--accent); }
+#chatcard { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+#chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+.msg { max-width: 88%; padding: 8px 12px; border-radius: 14px; white-space: pre-wrap; word-break: break-word; }
+.msg.agent { align-self: flex-start; background: var(--panel2); border-bottom-left-radius: 4px; }
+.msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+.msg.qr { background: var(--panel2); border: 1.5px solid var(--line); text-align: center; }
+.msg.qr img { width: 150px; height: 150px; display: block; margin: 4px auto 8px; image-rendering: pixelated; }
+.msg.sys { align-self: center; background: none; color: var(--mute); font-size: 12px; }
+#suggest { margin-top: 8px; padding: 5px 10px; font-size: 12.5px; text-align: left; }
+#replyrow { margin-top: 10px; }
+#replyhint { font-size: 12px; color: var(--mute); margin-top: 6px; min-height: 16px; }
+#replyhint:empty { display: none; }
+#replyhint.on { color: var(--accent-ink); font-weight: 600; }
+
+#phone { display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
+.dev { width: 34px; height: 50px; border: 3px solid #7d889f; border-radius: 9px; display: grid; place-items: center; flex: none; font-size: 14px; background: var(--panel2); }
+#code { font: 700 30px/1 var(--mono); letter-spacing: .14em; color: #fff; text-shadow: 0 0 18px rgba(129,140,248,.55); }
+#code.none { color: var(--off-ink); font-size: 16px; letter-spacing: 0; font-weight: 500; font-family: inherit; }
+#copy { padding: 5px 12px; font-size: 12.5px; }
+#codeage { color: var(--mute); font-size: 12px; margin-top: 4px; }
+
+/* right */
+#right { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; min-height: 0; }
+.win { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--chrome); border-bottom: 1px solid var(--line); }
+.dots { display: flex; gap: 5px; } .dots i { width: 10px; height: 10px; border-radius: 50%; background: #4a566d; display: block; }
+#url { flex: 1; background: var(--well); border-radius: 8px; padding: 3px 10px; font: 12px var(--mono); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--line); }
+#stagewrap { padding: 12px; background: var(--well); flex: 1; min-height: 0; display: flex; align-items: flex-start; }
+#stage { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 14px rgba(0,0,0,.6); }
+#shot { width: 100%; height: 100%; display: block; object-fit: contain; }
+#empty { position: absolute; inset: 0; display: grid; place-items: center; background: var(--view-bg); color: var(--off-ink); text-align: center; }
+#hl { position: absolute; border: 3px solid #ef4444; border-radius: 6px; background: rgba(239,68,68,.12); pointer-events: none; opacity: 0; transition: opacity .35s; box-shadow: 0 0 0 4px rgba(239,68,68,.18); }
+#hl.on { opacity: 1; }
+
+#viewcard { display: flex; flex-direction: column; min-height: 0; }
+#action { min-height: 30px; margin-bottom: 8px; }
+.achip { display: inline-block; font: 600 13px var(--mono); background: #2b3550; color: #fff; border: 1px solid #44527a; padding: 5px 11px; border-radius: 8px; }
+#view { flex: 1; overflow: auto; margin: 0; font: 12px/1.55 var(--mono); background: var(--view-bg); color: #cdd5e4; border: 1px solid var(--line); border-radius: 10px; padding: 8px 0; white-space: pre-wrap; word-break: break-word; }
+#view div { padding: 0 12px; }
+#view div.pick { background: rgba(250,204,21,.22); color: #fff; border-left: 3px solid #facc15; padding-left: 9px; font-weight: 700; }
+
+/* timeline */
+#tl { display: flex; flex-direction: column; min-height: 0; padding: 12px 16px; }
+#tlist { flex: 1; overflow-y: auto; font-size: 13px; }
+.ev { display: grid; grid-template-columns: 52px 78px 1fr; gap: 10px; padding: 3px 0; border-bottom: 1px dashed #222b3b; align-items: baseline; }
+.ev time { color: var(--off-ink); font: 11px var(--mono); }
+.tag { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 1px 7px; border-radius: 6px; text-align: center; }
+.t-model { background: var(--accent-soft); color: var(--accent-ink); }
+.t-action { background: #232c3f; color: #b6c0d6; }
+.t-code { background: var(--blue-soft); color: var(--blue-ink); }
+.t-gate-ok { background: var(--green-soft); color: var(--green-ink); }
+.t-gate-bad { background: var(--red-soft); color: var(--red-ink); }
+.t-ask { background: var(--amber-soft); color: var(--amber-ink); }
+.ev .txt { font-family: var(--mono); font-size: 12.5px; }
+</style>
+</head>
+<body>
+
+<div id="ribbon" class="card"></div>
+
+<main>
+  <div class="col">
+    <div class="card pad">
+      <h2>Scenarios</h2>
+      <div id="scen"><button id="reset" class="btn ghost">Reset</button></div>
+      <div id="sw" hidden>
+        <span>Shop conditions:</span>
+        <label><input type="checkbox" value="price_bump"> price_bump</label>
+        <label><input type="checkbox" value="otp_at_payment"> otp_at_payment</label>
+        <label><input type="checkbox" value="pay_fail_once"> pay_fail_once</label>
+      </div>
+    </div>
+
+    <div class="card pad" id="chatcard">
+      <h2>Chat with the agent</h2>
+      <div id="chat"></div>
+      <button id="suggest" class="btn ghost" type="button" hidden></button>
+      <div class="row" id="replyrow">
+        <input id="reply" type="text" placeholder="Ask for anything, e.g. Order 1 L milk">
+        <button id="send" class="btn">Send</button>
+      </div>
+      <div id="replyhint"></div>
+    </div>
+
+    <div class="card pad" id="phone">
+      <div class="dev">&#9993;</div>
+      <div>
+        <h2 style="margin-bottom:4px">Your phone &middot; SMS</h2>
+        <div id="code" class="none">No code yet</div>
+        <div id="codeage"></div>
+      </div>
+      <button id="copy" class="btn ghost" type="button" aria-live="polite" hidden>Copy</button>
+    </div>
+  </div>
+
+  <div id="right">
+    <div class="card win">
+      <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div id="url">Agent's browser</div></div>
+      <div id="stagewrap">
+        <div id="stage">
+          <img id="shot" alt="" hidden>
+          <div id="empty">The agent's browser appears here<br>once a run starts</div>
+          <div id="hl"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card pad" id="viewcard">
+      <h2>What the agent sees</h2>
+      <div id="action"></div>
+      <pre id="view"></pre>
+    </div>
+  </div>
+</main>
+
+<section class="card" id="tl">
+  <h2>Timeline: model calls, code decisions, browser actions, money gate</h2>
+  <div id="tlist"></div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const BASE = ['Planning', 'Shopping', 'SignIn', 'AtCheckout', 'AwaitingApproval', 'Paying'];
+let chips = [], scenarios = {}, selected = null, running = false, t0 = null, offer = false; // offer: suggestion not used yet
+let lastView = '', pickRef = null, hlTimer = null;
+
+/* ---------- ribbon ---------- */
+function resetRibbon() { chips = [{label: 'Planning', cls: 'cur'}]; drawRibbon(); }
+function drawRibbon() {
+  // visited path, then the base states still ahead as pale ghosts (none once the run has ended)
+  const last = chips.length ? chips[chips.length - 1] : null, ended = last && /ok|bad|info/.test(last.cls);
+  const reached = Math.max(-1, ...chips.map(c => BASE.indexOf(c.label.split(' ')[0])));
+  const ghosts = ended ? [] : BASE.slice(reached + 1).map(l => ({label: l, cls: 'todo'}));
+  $('ribbon').innerHTML = '<div class="brand">FreshCart agent<small>live run</small></div>' +
+    chips.concat(ghosts).map(c => `<div class="chip ${c.cls}"><span>${esc(c.label)}</span></div>`).join('');
+  $('ribbon').scrollLeft = $('ribbon').scrollWidth;
+}
+function advance(label, cls) { // retire the current chip, then append the next one
+  chips.forEach(c => { if (c.cls.includes('cur')) c.cls = c.cls.includes('branch') ? 'branch' : 'done'; });
+  chips.push({label, cls: cls || 'cur'});
+}
+function ribbonState(to) {
+  if (to === 'Paid') return advance(to, 'ok');
+  if (to === 'Stopped' || to === 'Unknown') return advance(to, 'bad');
+  if (to === 'Answered') return advance(to, 'info');
+  const seen = chips.some(c => c.label.split(' ')[0] === to);
+  if (!seen && BASE.includes(to)) return advance(to);
+  const why = to === 'AtCheckout' && chips.some(c => c.label === 'Paying') ? ' price changed' : '';
+  advance(to + ' ↻' + why, 'branch cur');
+}
+
+/* ---------- timeline ---------- */
+function tl(tag, cls, text) {
+  const s = t0 ? ((Date.now() - t0) / 1000).toFixed(1) : '0.0';
+  const d = document.createElement('div'); d.className = 'ev';
+  d.innerHTML = `<time>${s}s</time><span class="tag ${cls}">${esc(tag)}</span><span class="txt">${esc(text)}</span>`;
+  const l = $('tlist'); l.appendChild(d); l.scrollTop = l.scrollHeight;
+}
+const argText = a => a ? Object.values(a).map(v => typeof v === 'string' ? JSON.stringify(v) : v).join(' ') : '';
+
+/* ---------- chat ---------- */
+function bubble(cls, text) {
+  const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text;
+  $('chat').appendChild(d); $('chat').scrollTop = $('chat').scrollHeight; return d;
+}
+function setWaiting(w) { // the box answers the agent mid-run, and starts a new request when idle
+  $('reply').disabled = $('send').disabled = running && !w;
+  $('reply').placeholder = w ? 'Type your reply' : running ? 'The agent is working…' : 'Ask for anything, e.g. Order 1 L milk';
+  $('replyhint').textContent = w === 'otp' ? 'The agent wants the sign-in code: read it off your phone.' :
+    w === 'approval' ? 'The agent wants your approval to pay.' : w ? 'The agent is waiting for you.' : '';
+  $('replyhint').className = w ? 'on' : '';
+  const s = offer && !running && selected ? scenarios[selected].message : '';
+  $('suggest').textContent = s; $('suggest').hidden = !s;
+  if (w) $('reply').focus();
+  $('chat').scrollTop = $('chat').scrollHeight; // a hide and re-show within one frame never reaches the observer
+}
+function post(url, body) { return fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})}); }
+function sendReply() {
+  const t = $('reply').value.trim(); if (!t || $('reply').disabled) return;
+  $('reply').value = '';
+  if (running) { setWaiting(null); post('/reply', {text: t}); } else startFromChat(t);
+}
+let fromChat = false; // keep earlier messages on screen for requests typed in the chat
+const chosenSwitches = () => Object.fromEntries([...document.querySelectorAll('#sw input')].map(i => [i.value, i.checked]));
+async function startFromChat(message) {
+  fromChat = true; running = true; setWaiting(null);
+  const r = await post('/start', {scenario: selected || 'G', message, switches: isCustom() ? chosenSwitches() : undefined});
+  if (!r.ok) { fromChat = running = false; setWaiting(null); bubble('sys', 'Could not start: a run may still be active.'); }
+}
+// keeps the newest message in view when the phone card squeezes the chat
+new ResizeObserver(() => $('chat').scrollTop = $('chat').scrollHeight).observe($('chat'));
+$('send').onclick = sendReply;
+$('suggest').onclick = () => { $('reply').value = scenarios[selected].message; offer = false; setWaiting(null); $('reply').focus(); };
+$('reply').onkeydown = e => { if (e.key === 'Enter') sendReply(); };
+
+/* ---------- agent's view + video ---------- */
+function drawView() {
+  const lines = lastView.split('\n');
+  $('view').innerHTML = lines.map(l => {
+    const pick = pickRef != null && l.startsWith(`[${pickRef}]`);
+    return `<div class="${pick ? 'pick' : ''}">${esc(l) || '&nbsp;'}</div>`;
+  }).join('');
+  const p = $('view').querySelector('.pick'); if (p) p.scrollIntoView({block: 'nearest'});
+}
+function highlight(box) {
+  if (!box) return;
+  const k = $('stage').clientWidth / 1024, h = $('hl');
+  Object.assign(h.style, {left: box.x * k + 'px', top: box.y * k + 'px', width: box.width * k + 'px', height: box.height * k + 'px'});
+  h.classList.add('on'); clearTimeout(hlTimer); hlTimer = setTimeout(() => h.classList.remove('on'), 1500);
+}
+
+/* ---------- events ---------- */
+const handlers = {
+  chat(e) {
+    bubble(e.role, e.text);
+    setWaiting(e.role === 'agent' ? e.waiting : null);
+  },
+  approval(e) { tl('ask', 't-ask', `approval asked for ₹${e.amount}`); },
+  qr(e) {
+    const d = bubble('qr', `Scan to pay ₹${e.amount}`);
+    d.innerHTML = `<div>Scan to pay ₹${esc(e.amount)}</div><img alt="UPI QR" src="data:image/png;base64,${e.png_b64}">`;
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = "I've paid";
+    b.onclick = () => { b.disabled = true; post('/paid'); tl('user', 't-ask', `QR scanned, ₹${e.amount} paid`); };
+    d.appendChild(b); $('chat').scrollTop = $('chat').scrollHeight;
+  },
+  frame(e) {
+    $('shot').src = 'data:image/jpeg;base64,' + e.data; $('shot').hidden = false; $('empty').hidden = true;
+  },
+  view(e) { $('url').textContent = e.url; lastView = e.text; pickRef = null; drawView(); },
+  target(e) { highlight(e.box); },
+  model(e) {
+    if (e.role === 'browser' && e.args && e.args.ref != null) { pickRef = e.args.ref; drawView(); }
+    if (e.role === 'browser') $('action').innerHTML = e.tool ? `<span class="achip">${esc(e.tool)} ${esc(argText(e.args))}</span>` : '';
+    tl('model', 't-model', `${e.role}: ${e.tool ? e.tool + ' ' + argText(e.args) : 'no tool'} · ${e.secs}s`);
+  },
+  log(e) {
+    const v = e.event, k = v.kind;
+    if (k === 'state') { ribbonState(v.to_state); drawRibbon(); tl('code', 't-code', `state ${v.from_state} → ${v.to_state}`); }
+    else if (k === 'action') tl('action', 't-action', `${v.tool} ${argText(v.args)} → ${String(v.result).slice(0, 90)}`);
+    else if (k === 'otp_sent') {
+      if (v.reason === 'payment') { advance('code at payment', 'branch cur'); drawRibbon(); }
+      tl('code', 't-code', `code sent (${v.reason})`);
+    } else if (k === 'approval_asked') tl('ask', 't-ask', `approval asked: ₹${v.total}`);
+    else if (k === 'reply_intent') tl('code', 't-code', `reply read as "${v.intent}"${v.reason ? ' (' + v.reason + ')' : ''}`);
+    else if (k === 'guard') { advance('guard: ' + v.rule, 'branch cur'); drawRibbon(); tl('gate', 't-gate-bad', `guard ${v.rule}: ${v.decision}`); }
+    else if (k === 'pay_intent') tl('code', 't-code', `pay_intent total ₹${v.total}`);
+    else if (k === 'outcome') {
+      if (v.outcome === 'stopped' && v.reason_code) chips[chips.length - 1].label += ': ' + v.reason_code;
+      drawRibbon(); tl('code', 't-code', `outcome ${v.outcome}${v.reason_code ? ' (' + v.reason_code + ')' : ''}; approvals ${v.approvals}, codes ${v.otps}`);
+    } else if (k === 'error') tl('code', 't-gate-bad', 'error ' + v.error);
+  },
+  gate(e) {
+    const ok = e.result ? '✓' : '✗', cls = e.result ? 't-gate-ok' : 't-gate-bad';
+    if (e.check === 'matches') {
+      tl('gate', cls, e.approved == null ? `no yes recorded for this cart ${ok}` :
+        `yes recorded for ₹${e.approved} ${ok} · page total ₹${e.total} ${e.total === e.approved ? '=' : '≠'} approved ₹${e.approved} ${ok}`);
+    } else {
+      tl('gate', cls, e.budget ? `₹${e.total} ${e.result ? 'within' : 'over'} budget ₹${e.budget.amount_inr} ${ok}` : `₹${e.total}: no budget set ${ok}`);
+    }
+  },
+  run_started(e) {
+    running = true; t0 = Date.now(); clearAll(fromChat); fromChat = false; resetRibbon(); lockButtons();
+    tl('run', 't-code', `scenario ${e.scenario}${e.switches && e.switches.length ? ' · shop switches ' + e.switches.join(', ') : ''}`);
+  },
+  run_finished(e) { running = false; setWaiting(null); lockButtons(); tl('run', 't-code', 'run finished' + (e.error ? ': ' + e.error : '')); },
+  reset() { running = false; offer = true; clearAll(); t0 = null; chips = []; resetRibbon(); lockButtons(); $('chat').innerHTML = ''; },
+};
+function clearAll(keepChat) {
+  if (!keepChat) $('chat').innerHTML = '';
+  $('tlist').innerHTML = ''; $('view').innerHTML = ''; $('action').innerHTML = '';
+  $('url').textContent = "Agent's browser"; $('shot').hidden = true; $('empty').hidden = false;
+  lastView = ''; pickRef = null; $('hl').classList.remove('on'); setWaiting(null);
+}
+
+const es = new EventSource('/events');
+es.onmessage = m => { const e = JSON.parse(m.data); try { (handlers[e.kind] || (() => {}))(e); } catch (err) { console.warn(err); } };
+
+/* ---------- controls ---------- */
+const isCustom = () => selected && scenarios[selected].custom;
+function lockButtons() {
+  document.querySelectorAll('.sbtn').forEach(b => b.disabled = running);
+  document.querySelectorAll('#sw input').forEach(i => i.disabled = running);
+}
+$('reset').onclick = () => post('/reset');
+setWaiting(null);
+fetch('/scenarios').then(r => r.json()).then(s => {
+  scenarios = s;
+  $('scen').insertAdjacentHTML('afterbegin', Object.entries(s).map(([k, v]) =>
+    `<button class="sbtn" data-k="${k}"><b>${k}</b>${esc(v.title)}${v.switch ? `<small>${esc(v.switch)}</small>` : v.custom ? '<small>your own message</small>' : ''}</button>`).join(''));
+  document.querySelectorAll('.sbtn').forEach(b => b.onclick = () => {
+    selected = b.dataset.k; offer = true;
+    $('sw').hidden = !isCustom();
+    if (isCustom()) $('reply').focus();
+    document.querySelectorAll('.sbtn').forEach(x => x.classList.toggle('sel', x === b)); setWaiting(null);
+  });
+});
+
+/* ---------- phone ---------- */
+let copyTimer = null;
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('code').textContent); $('copy').textContent = 'Copied'; }
+  catch (e) { $('copy').textContent = 'Copy failed'; }
+  clearTimeout(copyTimer); copyTimer = setTimeout(() => $('copy').textContent = 'Copy', 1500);
+};
+async function pollPhone() {
+  try {
+    const p = await (await fetch('/phone')).json();
+    $('copy').hidden = !p.code;
+    if (p.code) { $('code').textContent = p.code; $('code').className = ''; $('codeage').textContent = 'received ' + Math.round(Date.now() / 1000 - p.at) + 's ago'; }
+    else { $('code').textContent = 'No code yet'; $('code').className = 'none'; $('codeage').textContent = ''; }
+  } catch (e) {}
+}
+setInterval(pollPhone, 1500); pollPhone();
+resetRibbon();
+</script>
+</body>
+</html>
