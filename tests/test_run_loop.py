@@ -368,3 +368,45 @@ def test_unusable_change_that_cannot_be_converted_is_asked_again(shop, tmp_path)
     res = run_task("Get a dozen eggs", user, shop, llm, log_dir=str(tmp_path))
     assert res.finished.outcome == "paid" and user.approval_amounts == [121, 121]
     assert any("clear" in m for m in user.messages)
+
+
+def test_too_large_quantity_says_the_limit(shop, tmp_path):
+    brief = ToolCall("write_brief", {"items": [{"query": "milk", "quantity": 500}], "question": None, "budget": None})
+    llm = FakeLLM({**_goods_purchase(), "brief": [brief, brief]})
+    user = fake_user(shop)
+    run_task("Order 500 litres of milk", user, shop, llm, log_dir=str(tmp_path))
+    assert "1 to 20" in user.messages[-1] and "Nothing was paid" in user.messages[-1]
+
+
+def test_no_brief_asks_to_rephrase(shop, tmp_path):
+    llm = FakeLLM({**_goods_purchase(), "brief": [None, None]})
+    user = fake_user(shop)
+    run_task("Buy eggs", user, shop, llm, log_dir=str(tmp_path))
+    assert "rephrasing" in user.messages[-1] and "Nothing was paid" in user.messages[-1]
+
+
+def test_model_down_is_named(shop, tmp_path):
+    user = fake_user(shop)
+    run_task("Buy eggs", user, shop, DownLLM(), log_dir=str(tmp_path))
+    assert "AI model" in user.messages[-1] and "Nothing was paid" in user.messages[-1]
+
+
+def test_unreachable_shop_is_named(shop, tmp_path):
+    llm = FakeLLM({**_goods_purchase(), "brief": _eggs_brief()})
+    user = fake_user(shop)
+    run_task("Buy eggs", user, "http://127.0.0.1:1", llm, log_dir=str(tmp_path))
+    assert "shop page" in user.messages[-1] and "Nothing was paid" in user.messages[-1]
+
+
+def test_scanned_qr_is_reported_as_paid(shop, tmp_path):
+    user = fake_user(shop, approval_replies=["yes"])
+    run_task("Get a dozen eggs", user, shop, _eggs_llm(otp=reads_code), log_dir=str(tmp_path))
+    assert "Payment received" in user.messages[-1]
+
+
+def test_unscanned_qr_is_not_reported_as_paid(shop, tmp_path):
+    user = fake_user(shop, approval_replies=["yes"])
+    user.send_payment_qr = lambda png, amount: user.qr_amounts.append(amount)  # sent, never scanned
+    res = run_task("Get a dozen eggs", user, shop, _eggs_llm(otp=reads_code), log_dir=str(tmp_path))
+    assert res.finished.outcome == "paid"
+    assert "don't see the payment" in user.messages[-1] and "received" not in user.messages[-1]

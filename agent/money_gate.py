@@ -133,7 +133,9 @@ class MoneyGate:
         if final_path.startswith("/payment/") and resp.status in (200, 302, 303):
             order_id, amount = shop.read_order(self.page, self.req.shop_url)
             self.chat.send_payment_qr(shop.qr_png(self.page), amount)
-            return PayResult("paid", order_id=order_id, total_inr=amount)
+            seen = shop.payment_seen(self.page)
+            self.log.event("payment_status", paid=seen)
+            return PayResult("paid", order_id=order_id, total_inr=amount, payment_seen=seen)
 
         if final_path == "/login":
             return PayResult("signed_out")

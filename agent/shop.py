@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from urllib.parse import urlparse
 
+from playwright.sync_api import Error as PlaywrightError
+
 from agent.contract import CheckoutFacts, Line
 
 _LINE_RE = re.compile(r"^(.+?)\s+×\s+(\d+):\s+₹(\d+)$", re.MULTILINE)
@@ -107,6 +109,15 @@ def read_order(page, shop_url: str) -> tuple[str, int]:
     if not m_amt:
         raise ValueError("Order page missing Scan to pay amount")
     return order_id, int(m_amt.group(1))
+
+
+def payment_seen(page) -> bool:
+    """Reload the order page and say whether the shop now marks it paid."""
+    try:
+        page.reload()
+        return page.locator("#order-status").get_attribute("data-status", timeout=5000) == "paid"
+    except PlaywrightError:  # the order exists either way, so this must not end the run as a failure
+        return False
 
 
 def qr_png(page) -> bytes:

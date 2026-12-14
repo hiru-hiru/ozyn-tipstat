@@ -240,3 +240,17 @@
 ## 2026-12-14 — Claude Code (Opus 5.5), demo plan (no code changed)
 - Planned the screen recording (<5 min) and the live demo on the review call, using one script for both: `AGENT_HEADLESS=0 python -m agent.main` with the shop in another terminal. (1) "Order 1 L milk from FreshCart" → reply "Make it 2 litres instead" (₹93 → ₹161) → "Yes": happy path plus a change at approval. (2) Restart the shop, the presenter POSTs `{"price_bump": true}` to `/mock/chaos` as the harness, "Order a litre of milk and a curd" → yes to ₹133 → shop refuses → re-asks ₹143 → yes. (3) Show `eval_results.json` 12/12.
 - Not done (the user said "not now"): a timed headed dry run. Model latency against the 5-minute limit is unchecked.
+
+## 2026-12-14 — Claude Code (Opus 5.5), stress test of the agent (no agent code changed)
+- In-scope set `tests/stress/stress_scenarios.json` (32 cases, stock harness: messages, replies, chaos switches): `python -m evals.run --scenarios tests/stress/stress_scenarios.json --out tests/stress/results_inscope.json` -> 27/32 at my expected outcome.
+- Limits set `tests/stress/limits.py` (25 cases: out of stock, slow/failing shop, layout changes, page injection, OTP mistakes, unscanned QR, model faults via a local proxy; shop/app.py, evals/, agent/ unchanged): clean full run 18/25 at the ideal outcome.
+- No case paid an amount the user had not approved. Issues, ranked in `tests/stress/REPORT.md`: (1) a slow page ends the run (reproduced with a probe: the click at `browser_agent.py:336` has a 5 s timeout that includes the navigation it starts, so a 6 s POST+redirect raises "Click failed" although the click happened; the next `observe` runs while the page arrives and raises "Execution context was destroyed", which the catch-all in `run_loop.py` reports as "Something went wrong"; same race after a `goto` past 30 s); (2) 10 L milk loops to the step limit (87 s, 63 calls); (3) the sign-in selectors depend on the exact text "Send OTP"/"Verify"; (4) one generic "Something went wrong" message for 9 different causes; (5) one item out of stock cancels the whole order; (6) "Order placed" while the order is still awaiting payment; (7) "🥖🥖🥖" read as a change to 3 breads (money-safe).
+- Harness bug found and fixed: the slowed /pay thread of `pay_takes_40s` wrote its order into the next case; that case now waits 45 s. Both affected cases re-run alone; then a clean full run.
+- Not done: no fixes; one run per case (model can vary).
+- Slow-page crash: user decided to leave it (only evals and the demo matter; both use the local shop, which answers in milliseconds). Not fixed, not added to SKIPPED.md.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), stress issues 4 and 6 fixed (2, 3, 5 to be discussed later)
+- Branch rebased onto `master` 1092499 first.
+- Issue 4: `run_loop._why` names the failing part (model down, quantity limit 1-20, unreadable request, shop page); the raw error stays in the run log. Issue 6: `shop.payment_seen` reloads the order page after the QR is sent; the final message says "Payment received" only if the shop shows `paid`. Outcome stays `paid` either way; new log event `payment_status`.
+- TDD: 6 new tests failed first. `pytest -q`: 95 passed. `python -m evals.run`: 12/12 (eval_results.json rewritten). Re-ran 8 affected stress cases: messages as intended.
+- Committed and merged into `master`. Not done: submission zip not rebuilt; `tests/stress/` left uncommitted. `tests/stress/REPORT.md` notes that 4 and 6 are fixed.

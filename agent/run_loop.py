@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from uuid import uuid4
 
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
 
 from agent.browser_agent import BrowserAgent
@@ -21,6 +22,7 @@ from agent.contract import (
     Approve,
     Cancel,
     ChangeOrder,
+    ContractError,
     Finished,
     NeedApproval,
     NeedInput,
@@ -29,7 +31,7 @@ from agent.contract import (
     RunRequest,
     RunResult,
 )
-from agent.llm import LLM
+from agent.llm import LLM, LLMError
 from agent.money_gate import MoneyGate
 from agent.planner import (
     answer_question,
@@ -44,6 +46,19 @@ from agent.planner import (
     write_brief,
 )
 from agent.run_log import RunLog
+
+
+def _why(exc: Exception) -> str:
+    """Tell the user which part failed; the exception text itself stays in the run log."""
+    if isinstance(exc, LLMError):
+        return "The AI model isn't responding, so I stopped."
+    if isinstance(exc, ContractError):  # before ValueError, its parent
+        if "quantity" in str(exc):
+            return "I can only order 1 to 20 of each item, so I stopped."
+        return "I couldn't turn that into an order, so I stopped. Please try rephrasing it."
+    if isinstance(exc, (PlaywrightError, ValueError)):
+        return "The shop page didn't load or didn't look as expected, so I stopped."
+    return "Something went wrong, so I stopped."
 
 
 def run_task(
@@ -304,5 +319,5 @@ def run_task(
                 "unknown",
             )
         else:
-            fin = Finished("stopped", "Something went wrong, so I stopped. Nothing was paid.", "error")
+            fin = Finished("stopped", f"{_why(exc)} Nothing was paid.", "error")
         return _finish(fin)

@@ -161,6 +161,7 @@ class PayResult:
     order_id: str | None = None
     total_inr: int | None = None
     reason: str = ""
+    payment_seen: bool = False
 
 
 def _is_strict_int(val: object) -> bool:

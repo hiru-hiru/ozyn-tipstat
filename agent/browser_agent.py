@@ -221,9 +221,15 @@ class BrowserAgent:
 
         res = self.gate.pay(otp)
         if res.kind == "paid":
+            message = (
+                f"Payment received. Order {res.order_id} for ₹{res.total_inr} is placed."
+                if res.payment_seen
+                else f"Order {res.order_id} is placed, but I don't see the payment of ₹{res.total_inr} yet. "
+                "Please scan the QR to finish paying."
+            )
             return Finished(
                 "paid",
-                f"Order {res.order_id} placed; QR sent for ₹{res.total_inr}.",
+                message,
                 "paid",
                 res.order_id,
                 res.total_inr,
