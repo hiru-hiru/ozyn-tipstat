@@ -65,7 +65,7 @@ def test_screencast_streams_frames(shop, page):
     hooks.new_run()
     page.goto(shop)
     browser_agent.observe(page, shop)
-    for path in ("/?q=milk", "/?q=eggs", "/?q=bread"):
+    for path in ("/?q=milk", "/?q=eggs", "/?q=bread", "/cart", "/?q=curd", "/"):  # a navigation can coalesce into the previous frame
         page.goto(shop + path)
         browser_agent.observe(page, shop)
     events = []
