@@ -336,4 +336,9 @@
 - Replayed the clicks without the model: the action history only says `click({'ref': 6}) -> ok`, and ref 6 is milk's Add button both on `/` and on `/?q=milk`. Search pages show only `Cart (N)`, not what is in the cart. So the model cannot tell that milk is already in, adds it again, and then has to fix it with Remove + re-add (the only way down, as the shop has no decrement).
 - Fixed at the user's request: each click in the action history now names the element, the product line above it, and the cart size after it (`[6] button "Add to cart" (Toned Milk 1 L  ₹68) -> ok, cart now 1`), in `agent/browser_agent.py`. New test `test_click_history_names_product_and_cart_count` (failed before the fix).
 - Checks: `pytest` 100 passed, `pytest demo/tests` 26 passed, `pytest -m model` 7 passed, `python -m evals.run` 12/12. Replay with the real model (3 scratch scenarios: milk + paneer twice, 2 milk + bread): 3/3 paid at the right total, no Remove; milk + paneer took 6 actions instead of 13.
-- Not done: the submission folder's code zip and eval results were not rebuilt from this commit.
+
+## 2026-12-14 — Claude Code (Opus 5.5), fix merged, submission rebuilt
+- Merged master (`468c9b0`) into the fix branch (conflict only in `progress.md`: both entries kept) and fast-forwarded `master` to `49ea959`.
+- Submission folder: `2_code_freshcart-purchase-agent.zip` rebuilt from `49ea959` the same way as before (git tree under `freshcart-purchase-agent/`, without `AGENTS.md` and `notes/email_tipstat_model.md`; same 126 entries). `3_eval_results.json` = the 12/12 run on the fixed code. SUBMISSION.md: commit `49ea959`, 100 tests. Old copies in the session scratchpad.
+- On the unzipped export: `pytest` 100 passed, `pytest demo/tests` 26 passed. `pytest -m model` (7 passed) and evals ran on the same code in the worktree, not on the export.
+- Not changed: `6_ai_usage_report.md` and the design note do not mention this fix.

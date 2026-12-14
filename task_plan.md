@@ -12,7 +12,7 @@ Submit by Mon 14 Dec 2026 23:59 IST: a working Playwright + LLM agent in `agent/
 
 State: `master` has all code (last agent commit `a3bbe32`, last demo commit `219dd90`). `pytest` 99 passed, `demo/tests` 26 passed, public evals 12/12. Stress issues 2, 4, 5, 6 fixed; 3 skipped (in `SKIPPED.md`); the slow-page crash left unfixed by the user's choice.
 
-**Submission folder rebuilt 2026-12-14 about 19:55 IST from `master` `219dd90`** (design note PDF, code zip without `AGENTS.md` and `notes/email_tipstat_model.md`, eval results 12/12, skipped list, AI usage report, `SUBMISSION.md`).
+**Code zip and eval results rebuilt 2026-12-14 about 20:37 IST from `master` `49ea959`** (cart-history fix: the agent no longer adds an item twice and then removes and re-adds it; evals 12/12). Earlier: **submission folder rebuilt 2026-12-14 about 19:55 IST from `master` `219dd90`** (design note PDF, code zip without `AGENTS.md` and `notes/email_tipstat_model.md`, eval results 12/12, skipped list, AI usage report, `SUBMISSION.md`).
 
 Left to do (user), updated 2026-12-14 20:10 IST: only **the email to praneeth@tipstat.com** before 23:59 IST. The recording is done (`4_screen_recording_under5min.mp4`, 4:58, 95 MB, also in the user's Google Drive). Attach files 1, 2, 3, 5, 6 and link the recording from Drive (set to "Anyone with the link"). Do not send the 148 MB original `4_screen_recording.mp4`.
 
