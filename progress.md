@@ -324,3 +324,6 @@
 
 ## 2026-12-14 — Claude Code (Opus 5.5), pre-email check
 - Submission folder checked at 20:08 IST: all six deliverables present, SUBMISSION.md says "Ready" for each. `## Next Step` updated: only the email is left. Email draft given to the user in chat; not sent by the agent.
+
+## 2026-12-14 — Claude Code (Opus 5.5), design note title
+- At the user's request the title "One approval, one run: FreshCart purchase agent" became the generic "FreshCart Purchase Agent: Design Note" (`purchase_agent.md`, `purchase_agent_full.md`). The old render script is gone, so only the title line of `1_design_note.pdf` was replaced (PyMuPDF; same font, size and position; pages 2–4 text unchanged, still 4 pages). Code zip: the changed docs files replaced in place, same file count. SUBMISSION.md commit updated.
