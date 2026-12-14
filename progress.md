@@ -201,3 +201,4 @@
 - Rewrote `AI_USAGE.md` for readers without the chat: decisions as question / my words / result, Option A/B and page-view options spelled out, EGM and skills explained, jargon in "What the AI got wrong" expanded. Facts unchanged except quotes cleaned of typos.
 - Brought those changes into branch `claude/senior-dev-consultation-review-01bf7c`, committed, merged into `master`.
 - Built the submission folder `/Users/apple/Proffessionsional/product-engineer-takehome-submission/` from `master` 183fb51: design note PDF (4 pages, A4, rendered with Playwright Chromium), code zip (`git archive`, no `.git`, no `runs/`), eval_results.json, SKIPPED.md, AI_USAGE.md, SUBMISSION.md index. `pytest` on the export: 67 passed. Screen recording still missing.
+- Design note header updated (date, status: implemented, evals 12/12) and "planned" removed from the contract line; all 7 tests named in §4 exist. Submission PDF and zip rebuilt from the new master.

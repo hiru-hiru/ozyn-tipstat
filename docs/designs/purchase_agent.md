@@ -1,8 +1,8 @@
 # One approval, one run: FreshCart purchase agent
 
 * **Author:** Hirthik
-* **Date:** 2026-12-12
-* **Status:** Draft
+* **Date:** 2026-12-12, updated 2026-12-14
+* **Status:** Implemented in `agent/`; public evals 12/12 in three runs (results in [context](purchase_agent_context.md) §7)
 
 **Context.** The agent buys groceries, or checks prices, on FreshCart (a local test shop) and reaches the user only through `chat` (`say`, `ask`, `request_otp`, `request_approval`, `send_payment_qr`). The evals call `run(message, chat, shop_url)` with a 600 s limit. Pay creates the order and shows a UPI QR for the user. The old agent failed three ways: **A**, a yes started a second run and OTP; **B**, asking for approval ended the job; **C**, a keyword list read price checks as purchases. Root cause: whether and when to pay lived in prompt wording. Sections 1–5 answer Q1–Q5. Detail: [context](purchase_agent_context.md), [implementation plan](purchase_agent_impl_plan.md); [full design](purchase_agent_full.md) is older background, superseded where different.
 
@@ -57,7 +57,7 @@ stateDiagram-v2
 
 ## 1. Q1: The contract
 
-Typed objects, validated by code; an invalid object is rejected, never guessed at (`agent/contract.py`, planned).
+Typed objects, validated by code; an invalid object is rejected, never guessed at (`agent/contract.py`).
 
 ```python
 class Item:   query: str; quantity: int                # quantity in shop units (2 x "1 L milk")
