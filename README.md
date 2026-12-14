@@ -53,7 +53,7 @@ Try it by hand: `python -m shop.app` in one terminal, `python -m agent.main` in 
 
 ## Live demo
 
-> **This is not a mock-up.** The demo page is wired to the real project: it runs the same `agent/` code, against the same shop, with the model in your `.env`. Nothing is scripted unless you set `DEMO_FAKE_RUN=1`.
+> **This is not a mock-up.** The demo page is wired to the real project: it runs the same `agent/` code, against the same shop, with the model in your `.env`. Nothing is scripted.
 
 That makes it a tool, not only a showcase. Use it to **test** a new message or reply, to **debug** a run that went wrong, and to **trace** what the assistant did and why. One window shows:
 

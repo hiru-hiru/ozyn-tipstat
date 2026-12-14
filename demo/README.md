@@ -10,7 +10,7 @@ open http://127.0.0.1:5070                         # 4. use a 1440x900 or larger
 .venv/bin/python -m pytest demo/tests -q           # optional: demo tests
 ```
 
-Pick a scenario, click its message button to copy the message into the chat box (you can edit it), and press Send to start the run. Then play the user in the same box: during a run it is only enabled while the agent is waiting. With no scenario picked, whatever you type starts a Custom run. Read sign-in codes from the phone panel (Copy puts the code on your clipboard). Reset clears the page and the shop between takes. `DEMO_FAKE_RUN=1` swaps in a scripted run without the model.
+Pick a scenario, click its message button to copy the message into the chat box (you can edit it), and press Send to start the run. Then play the user in the same box: during a run it is only enabled while the agent is waiting. With no scenario picked, whatever you type starts a Custom run. Read sign-in codes from the phone panel (Copy puts the code on your clipboard). Reset clears the page and the shop between takes.
 
 | | Scenario | What to type | What you should see |
 |---|---|---|---|
