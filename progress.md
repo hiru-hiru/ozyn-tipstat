@@ -383,3 +383,7 @@
 - Checked branch status: `master` (`36bfe24`) is ahead of or equal to 8 of 9 branches; only `claude/senior-developer-consultation-49731f` is 1 commit ahead (`2b36bca`, superseded by `master`).
 - Added `.DS_Store`, `.claude/`, `notes/email_tipstat_model.md`, superseded drafts/plans (`concepts_brief.md`, `design_draft.md`, `design_context.md`, `docs/designs/purchase_agent_context.md`, `docs/designs/purchase_agent_full.md`, `docs/designs/purchase_agent_impl_plan.md`), and review/demo planning directories (`docs/designs/review/`, `docs/superpowers/`) to `.gitignore` and untracked them with `git rm --cached` (keeping `notes/bench_models*`, `notes/prototypes/page_view/RESULTS.md`, `AGENTS.md`, `task_plan.md`, `findings.md`, and `progress.md`).
 - Created private GitHub repo `ozyn-tipstat` and pushed `master`.
+
+## 2026-12-14 — Claude Code (Opus 5.5), README pass; Drive link checked
+- Drive link checked without sign-in (`curl`, no cookies): HTTP 200, file page shown, no login wall. The file shows as `4_screen_recording.mp4`, but the page lists 95,181,620 bytes, the exact size of `4_screen_recording_under5min.mp4` (4:58), so it is the right recording.
+- `README.md`: "Also in this repo / Deliverable" → "Docs / Document"; "chat stand-ins" reworded; the starter's instruction "Send its screenshot…" now describes the agent; `demo/` added to "What's here". `demo/README.md`: "Not part of the graded code" removed, `source ~/.zshrc` (author's machine) replaced by the three exports, the scenario-button sentence simplified. Code zip rebuilt.

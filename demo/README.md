@@ -1,16 +1,16 @@
 # Live demo page
 
-Runs the real agent against the real shop and the local model, and shows chat, phone, the agent's browser (live video), the state ribbon and the money-gate timeline in one window. Not part of the graded code.
+Runs the real agent against the real shop and the local model, and shows chat, phone, the agent's browser (live video), the state ribbon and the money-gate timeline in one window.
 
 ```
 .venv/bin/python -m shop.app                       # 1. shop on :5050
-source ~/.zshrc                                    # 2. LLM_BASE_URL, LLM_MODEL, LLM_API_KEY
+export LLM_BASE_URL=... LLM_MODEL=... LLM_API_KEY=...   # 2. as in the main README
 .venv/bin/python -m demo.server                    # 3. demo on :5070 (not :5060, browsers block it)
 open http://127.0.0.1:5070                         # 4. use a 1440x900 or larger window
 .venv/bin/python -m pytest demo/tests -q           # optional: demo tests
 ```
 
-Pick a scenario, click its message button above the chat box to copy the message in (edit it if you like; the button then goes until you pick a scenario again or press Reset), and press Send to start the run. Then play the user in the same box: during a run it is only enabled while the agent is waiting. With no scenario picked, whatever you type starts a Custom run. Read sign-in codes from the phone panel (Copy puts the code on your clipboard). Reset clears the page and the shop between takes. `DEMO_FAKE_RUN=1` swaps in a scripted run without the model.
+Pick a scenario, click its message button to copy the message into the chat box (you can edit it), and press Send to start the run. Then play the user in the same box: during a run it is only enabled while the agent is waiting. With no scenario picked, whatever you type starts a Custom run. Read sign-in codes from the phone panel (Copy puts the code on your clipboard). Reset clears the page and the shop between takes. `DEMO_FAKE_RUN=1` swaps in a scripted run without the model.
 
 | | Scenario | What to type | What you should see |
 |---|---|---|---|

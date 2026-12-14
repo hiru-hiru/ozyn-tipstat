@@ -22,9 +22,9 @@ Command 3 takes any OpenAI-compatible endpoint that supports tool calling. Skip 
 
 Only the local oMLX row has been run.
 
-**Also in this repo**
+**Docs**
 
-| Deliverable | Where |
+| Document | Where |
 | --- | --- |
 | Design note | [`docs/designs/purchase_agent.md`](docs/designs/purchase_agent.md) |
 | Eval results | [`eval_results.json`](eval_results.json) |
@@ -43,10 +43,11 @@ pytest && pytest -m model
 | --- | --- |
 | `shop/app.py` | FreshCart, a fake grocery shop: search, cart, OTP sign-in, payment summary, UPI QR. Run `python -m shop.app`, open http://127.0.0.1:5050 |
 | `chat.py` | The chat app. The agent talks to the user only through `say`, `ask`, `request_otp`, `request_approval`, `send_payment_qr`. `TerminalChat` lets you play the user |
-| `shop/mock_client.py` | The user's side of the mocks (reading the SMS inbox, scanning the QR). Only the chat stand-ins use it |
+| `shop/mock_client.py` | The user's side of the test shop (reading the SMS inbox, scanning the QR). Only the fake user in tests and evals uses it |
 | `agent/` | The purchase agent. `main.py` has `run(message, chat, shop_url)`; `run_loop.py` drives the planner (`planner.py`) and browser agent (`browser_agent.py`); `money_gate.py` holds the money rules |
 | `evals/` | The public eval set and its runner. It starts the agent in its own process for each scenario |
 | `tests/` | Unit and integration tests with a fake model (`pytest`), and real-model meaning checks (`pytest -m model`) |
+| `demo/` | A live demo page: chat, phone, the agent's browser and a timeline in one window. See `demo/README.md` |
 
 Try it by hand: `python -m shop.app` in one terminal, `python -m agent.main` in another.
 
@@ -54,7 +55,7 @@ Try it by hand: `python -m shop.app` in one terminal, `python -m agent.main` in 
 
 - Sign-in sends a 6-digit OTP to a fake SMS inbox. In the terminal demo you read it from http://127.0.0.1:5050/mock/sms. The eval's fake user answers `request_otp` for you.
 - Delivery is ₹25 under ₹199. Eggs (pack of 12) are ₹96, so "a dozen eggs" costs ₹121.
-- Paying creates an order and shows a QR (`#upi-qr`). Send its screenshot with `chat.send_payment_qr`; the fake user then "scans" it.
+- Paying creates an order and shows a QR (`#upi-qr`). The agent sends its screenshot with `chat.send_payment_qr`; the fake user then "scans" it.
 - Paying with a total other than the one on the submitted page gets refused with "The total changed".
 
 Chaos switches, set with `POST /mock/chaos` (the evals turn them on per scenario):
