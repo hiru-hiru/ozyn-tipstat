@@ -284,3 +284,10 @@
 - Fix: `click` takes `times` (1-20); code re-reads the page between clicks and repeats only on the same button, never Pay. One prompt line and one clause in the design note.
 - TDD: new test failed first. `pytest -q` 96 passed. Real runs: 10 L milk 10.5 s (was 87 s, stopped), 15 breads 12.4 s, both one click with `times`. `python -m evals.run` 12/12 (eval_results.json rewritten).
 - Committed and merged into `master`. Not done: design note PDF and submission zip not rebuilt. Issue 5 tests parked outside the repo.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), stress issue 5 fixed (user's design: leave the item out, say so at approval)
+- `skip_item` tool, only for orders with several items: code drops the named item (can only shrink the order, never to empty), adds "I couldn't get X on FreshCart, so it is not in this order." above the approval and in a later not-sold stop. No new question, no planner change. Design note actions line updated.
+- The extra prompt rule is added only for multi-item orders: a reworded shared line had made the model try 3 more searches on a single unsold item.
+- TDD. `pytest -q` 99 passed. Real runs: eggs+paneer yes/no, paneer+milk then "add a bread", paneer+butter, out_of_stock_one_of_two and _only_item: all as expected. `python -m evals.run` 12/12 (eval_results.json rewritten). Model calls about 1.5x slower than this afternoon (same step counts).
+- Known: an item that goes out of stock exactly at Pay is still re-added and paid under the first approval if the shop allows it (unchanged).
+- Committed and merged into `master`. Not done: design note PDF and submission zip not rebuilt (waiting for the user to try the demo). `demo/tests` and `pytest -m model` not re-run (no planner change).

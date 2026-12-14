@@ -436,3 +436,50 @@ def test_one_click_can_add_many(shop, tmp_path):
     user = fake_user(shop, approval_replies=["yes"])
     run_task("Order 10 litres of milk", user, shop, llm, log_dir=str(tmp_path))
     assert user.approval_amounts == [680]
+
+
+def _skipping_llm(*first_steps, items=(("eggs", 1), ("paneer", 1))):
+    eggs, first = shopper({"Eggs, pack of 12": 1}), list(first_steps)
+    return FakeLLM(
+        {
+            **_goods_purchase(),
+            "brief": _brief(*items),
+            "browser": lambda s, u: first.pop(0) if first else eggs(s, u),
+            "otp": reads_code,
+            **_cart_ok(),
+            "reply": [_intent("approve")],
+        }
+    )
+
+
+def _skip(item):
+    return ToolCall("skip_item", {"item": item})
+
+
+def test_unavailable_item_is_left_out_and_said_at_approval(shop, tmp_path):
+    user = fake_user(shop, approval_replies=["yes"])
+    run_task("Get eggs and paneer", user, shop, _skipping_llm(_skip("Paneer")), log_dir=str(tmp_path))
+    asked = next(m for m in user.messages if "121" in m)
+    assert "paneer" in asked and "not in this order" in asked
+    assert user.approval_amounts == [121] and len(orders(shop)) == 1
+
+
+def test_only_requested_items_can_be_skipped_and_never_the_last(shop, tmp_path):
+    llm = _skipping_llm(_skip("eggs"), items=(("eggs", 1),))  # the only item: refused
+    user = fake_user(shop, approval_replies=["yes"])
+    run_task("Get eggs", user, shop, llm, log_dir=str(tmp_path))
+    assert user.approval_amounts == [121] and not any("not in this order" in m for m in user.messages)
+
+    requests.post(f"{shop}/mock/reset").raise_for_status()
+    llm = _skipping_llm(_skip("caviar"))  # not in the order: refused
+    user = fake_user(shop, approval_replies=["yes"])
+    run_task("Get eggs and paneer", user, shop, llm, log_dir=str(tmp_path))
+    assert not any("not in this order" in m for m in user.messages)
+
+
+def test_stop_after_a_skip_still_names_the_skipped_item(shop, tmp_path):
+    none_left = ToolCall("finish", {"kind": "not_sold", "message": "Butter is not sold."})
+    llm = _skipping_llm(_skip("paneer"), none_left, items=(("paneer", 1), ("butter", 1)))
+    user = fake_user(shop)
+    run_task("Get paneer and butter", user, shop, llm, log_dir=str(tmp_path))
+    assert "paneer" in user.messages[-1] and "Butter is not sold." in user.messages[-1]

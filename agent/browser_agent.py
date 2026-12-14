@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from urllib.parse import unquote
 
 from agent import shop
@@ -70,6 +71,13 @@ _BASE_TOOLS = [
         ["kind", "message"],
     ),
 ]
+_SKIP_ITEM_TOOL = tool(
+    "skip_item",
+    "Leave one requested item out because the shop does not sell it or it is out of stock. "
+    "item is its name exactly as written in the brief.",
+    {"item": {"type": "string"}},
+    ["item"],
+)
 _READY_TO_PAY_TOOL = tool(
     "ready_to_pay",
     "Call on /checkout once the cart matches the requested items and quantities.",
@@ -90,6 +98,11 @@ _BROWSER_SYS_PURCHASE = (
     "goto('/cart'), click Remove, then re-add the needed quantity.\n"
     "- Once the cart matches all requested items and quantities, open /checkout and call ready_to_pay(). "
     "On /checkout, NEVER click 'Send OTP' or fill an OTP field yourself — call ready_to_pay() directly."
+)
+# added only when the brief has several items, so single-item orders see the same prompt as before
+_SKIP_RULE = (
+    "\n- This brief has several items. If one is not sold or is out of stock, do not finish: "
+    "call skip_item(item=...) for it and carry on with the others."
 )
 _BROWSER_SYS_LOOKUP = (
     "You operate a browser on FreshCart to look up product information. Call exactly one tool per step.\n"
@@ -143,6 +156,7 @@ class BrowserAgent:
         self._pending_otp_kind: str | None = None
         self._resume_to_pay_after_signin = False
         self._need_inputs = 0
+        self._skipped: list[str] = []  # lines telling the user what was left out
         self._pay_otp_retries = 0
         self._verify_attempts = 0
 
@@ -151,7 +165,8 @@ class BrowserAgent:
 
     def _tools(self) -> list[dict]:
         if self.req.may_pay:
-            return _BASE_TOOLS + [_READY_TO_PAY_TOOL]
+            skip = [_SKIP_ITEM_TOOL] if len(self.brief.items) > 1 else []
+            return _BASE_TOOLS + skip + [_READY_TO_PAY_TOOL]
         return list(_BASE_TOOLS)
 
     def _brief_text(self) -> str:
@@ -328,6 +343,8 @@ class BrowserAgent:
                 f"Current page:\n{view.text}"
             )
             sys_prompt = _BROWSER_SYS_PURCHASE if self.req.may_pay else _BROWSER_SYS_LOOKUP
+            if self.req.may_pay and len(self.brief.items) > 1:
+                sys_prompt += _SKIP_RULE
             tc: ToolCall | None = self.llm.call("browser", sys_prompt, user_prompt, self._tools())
             self.steps += 1
 
@@ -423,6 +440,10 @@ class BrowserAgent:
                     return Finished("stopped", "Too many clarifying questions.", "need_input_cap")
                 return NeedInput(question.strip())
 
+            if name == "skip_item":
+                self._skip_item(args)
+                continue
+
             if name == "finish":
                 kind = args.get("kind")
                 message = args.get("message")
@@ -437,9 +458,24 @@ class BrowserAgent:
                 self._record_action("finish", args, kind)
                 if kind == "answered":
                     return Finished("answered", message, "answered")
-                return Finished("stopped", message, kind)
+                return Finished("stopped", "\n".join([*self._skipped, message]), kind)
 
             self._record_action(name, args, "Call exactly one tool.")
+
+    def _skip_item(self, args: dict) -> None:
+        """Drop one requested item. The agent can only shrink the order, and the approval says what was dropped."""
+        name = str(args.get("item", "")).strip().lower()
+        kept = tuple(it for it in self.brief.items if it.query.strip().lower() != name)
+        if not self.req.may_pay or not kept or len(kept) == len(self.brief.items):
+            self._record_action("skip_item", args, "Refused: not an item that can be left out.")
+            return
+        dropped = next(it.query for it in self.brief.items if it not in kept)
+        line = f"I couldn't get {dropped} on FreshCart, so it is not in this order."
+        note = f"{self.brief.pack_note}\n{line}" if self.brief.pack_note else line
+        self.brief = replace(self.brief, items=kept, pack_note=note)
+        self._skipped.append(line)
+        self.log.event("item_skipped", item=dropped)
+        self._record_action("skip_item", args, "ok, left out of the order")
 
     def _handle_pay_trigger(self, view) -> Event | None:
         if not self.req.may_pay:

@@ -39,7 +39,7 @@ class TaskBrief:
     items: tuple[Item, ...]
     question: str | None
     budget: Budget | None
-    pack_note: str | None = None  # shown with the approval when the amount asked is not whole packs
+    pack_note: str | None = None  # shown with the approval: a part pack rounded up, or an item left out
 
 
 @dataclass(frozen=True)
