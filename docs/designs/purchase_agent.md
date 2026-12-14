@@ -17,13 +17,14 @@ Planner and browser agent share no prompts, only typed objects (§1). At a check
 ```mermaid
 stateDiagram-v2
     note left of SignIn
-        Interrupt from ANY browser state: first sign-in or
-        session expired. After the OTP, return to that state.
+        Interrupt from ANY browser state: first sign-in, session
+        expired, or a code needed at payment. After the OTP, return to that state.
         Any state also stops on deadline / loop guard / caps.
     end note
     [*] --> Planning
     Planning --> Shopping: brief + run request
-    SignIn --> Stopped: no OTP
+    Planning --> Stopped: buy or price check? no answer
+    SignIn --> Stopped: no OTP / no code in reply
     note left of NeedInput
         Interrupt from ANY browser state for the unforeseen
         (CAPTCHA, pack size). Answer returns to that state; never pays.
@@ -31,20 +32,20 @@ stateDiagram-v2
     NeedInput --> Stopped: no answer / cap
     Shopping --> Answered: lookup done (may_pay = false)
     Shopping --> Stopped: item not sold / step limit
-    Shopping --> AtCheckout: purchase, cart matches brief
-    AtCheckout --> Stopped: total over budget (tell real total)
+    Shopping --> AtCheckout: purchase, at checkout
+    AtCheckout --> Shopping: cart doesn't match the brief, fix it
+    AtCheckout --> Stopped: over budget (tell real total) / cart still wrong
     AtCheckout --> AwaitingApproval: code verified exact total
     AtCheckout --> Paying: yes already recorded for this cart and total
     AwaitingApproval --> Paying: yes for this cart and total
     AwaitingApproval --> Stopped: no / no answer / user moved on / no progress
     AwaitingApproval --> AwaitingApproval: question answered or unclear reply, ask again
     AwaitingApproval --> Shopping: order change, fix cart
-    Paying --> SendQr: order page reached
+    Paying --> Paid: order page reached, QR sent
     Paying --> Paying: gateway error, same cart, retry
-    Paying --> Stopped: 2 retries failed
+    Paying --> Stopped: gateway failed twice / payment OTP rejected
     Paying --> AtCheckout: total changed (409) or gate mismatch
-    Paying --> Unknown: Pay clicked, no recognised result (never retried)
-    SendQr --> Paid
+    Paying --> Unknown: Pay clicked, result unclear (never retried)
     Answered --> [*]
     Paid --> [*]
     Stopped --> [*]
@@ -136,7 +137,7 @@ A missing or invalid tool call counts as `unclear`. **Re-ask** only after `quest
 
 | What code sees after Pay | Then |
 |---|---|
-| Order page `/payment/<id>` | `SendQr`: element screenshot of `#upi-qr`, amount from "Scan to pay ₹N"; `paid` |
+| Order page `/payment/<id>` | Send the QR: element screenshot of `#upi-qr`, amount from "Scan to pay ₹N"; `paid` |
 | 409 total changed | `AtCheckout`: budget check, new approval |
 | 502 gateway error | `goto /checkout` (never reload, which re-posts): same lines and total → retry (max 2, then `stopped`); else `unknown` (a real gateway may have charged) |
 | 403 (payment OTP bad) | New payment OTP once (in the OTP cap), else `stopped` |

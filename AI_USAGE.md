@@ -7,14 +7,14 @@ I used AI for design, code, tests and writing. Below: which tool did what, the m
 | Tool | Used for |
 | --- | --- |
 | Claude Opus 5.5 (Claude Code) | Reading the brief, shop and evals; researching free APIs and local models; the model benchmark; the design interview; the design note and implementation plan; code audits and fixes; the model plug-in check; packaging the submission |
-| Claude Opus 5.5 reviewer agents | Design reviews by fresh agents that saw only the written design, not our chat, each through one lens (comprehension, design, structure, simplicity, implementation readiness and others). Anything that lived only in the conversation showed up as a gap. Reports are in `docs/designs/review/` |
+| Claude Opus 5.5 reviewer agents | Design reviews by fresh agents that saw only the written design, not our chat, each through one lens (comprehension, design, structure, simplicity, implementation readiness and others). Anything that lived only in the conversation showed up as a gap |
 | Claude Sonnet 5.5 (Claude Code) | The page-view prototype, the redrawn state diagram, the demo page (`demo/`), several agent fixes, first drafts of `SKIPPED.md` and this report |
 | Gemini (Antigravity) | The agent code and tests, written test-first from the plan; the prompts inside `agent/`; eval debugging; the README. Its code-review agent found 3 bugs, all fixed test-first. Gemini 4 Hydrogen later audited the repo and drafted an update of this report |
 | Qwen4-35B-A3B, local (oMLX) | The model the agent itself runs on, for the planner and the browser agent. All eval results use it |
 | Qwen3.8-27B, local (oMLX) | Benchmarked as a fallback; not used for results |
 | Claude Code plugins | grill-me (an interview that questions a plan until every branch is decided), planning-with-files (the log files below), superpowers (planning and test-first workflows), Ponytail (keeps changes small; code audits) |
 
-The work moved between Claude Code and Antigravity, so `task_plan.md`, `findings.md` and `progress.md` hold the state and a step-by-step log instead of chat history. Quotes below are my words from the Claude Code sessions. Antigravity chats were not exported; its work is in `progress.md` and the git history.
+The work moved between Claude Code and Antigravity, which shared a plan, a findings file and a progress log on disk so either tool could pick up where the other stopped. Quotes below are my words from the Claude Code sessions; Antigravity chats were not exported.
 
 ## Main decisions
 
@@ -26,9 +26,9 @@ The work moved between Claude Code and Antigravity, so `task_plan.md`, `findings
 
 **4. Plain Playwright, own loop.** Frameworks such as Browser Use and Stagehand run their own loop and would let the model click Pay. With our own loop, every action and the stop before Pay are in code we can test.
 
-**5. Page as text, tested first.** I ruled out screenshots to keep token use low, and asked for a prototype of two text views on the real shop before choosing. Our own page-to-text, with a number on each clickable element, passed 10/10 runs; Playwright's accessibility snapshot passed 8/10, looping on identical "Add to cart" buttons.
+**5. Page as text, tested first.** I ruled out screenshots to keep token use low, and asked for a prototype of two text views on the real shop before choosing. Our own page-to-text, with a number on each clickable element, passed 10/10 runs; Playwright's accessibility snapshot passed 8/10, looping on identical "Add to cart" buttons (`notes/prototypes/page_view/RESULTS.md`).
 
-**6. A technical plan before reviews.** Before the design reviews started, I stopped the process: "we haven't talked about the actual plan technically". That led to the design interview. I also rejected the first architecture diagram as hard to read and had it redrawn, and asked: "Cut to 4 pages, but keep all the important design decisions intact." The long version is kept as `docs/designs/purchase_agent_full.md`.
+**6. A technical plan before reviews.** Before the design reviews started, I stopped the process: "we haven't talked about the actual plan technically". That led to the design interview. I also rejected the first architecture diagram as hard to read and had it redrawn, and asked: "Cut to 4 pages, but keep all the important design decisions intact."
 
 **7. Sign-in can happen at any time.** The draft treated sign-in as one step at the start. I pointed out that the shop's session can expire mid-run, so the agent now handles the login page from any point and returns to where it was. Later I saw a reply "The otp is 338027" typed into the shop as it was, and set the rule that every chat reply, the sign-in code included, goes through the model.
 
