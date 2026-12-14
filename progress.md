@@ -269,3 +269,6 @@
 - Issue 4: `run_loop._why` names the failing part (model down, quantity limit 1-20, unreadable request, shop page); the raw error stays in the run log. Issue 6: `shop.payment_seen` reloads the order page after the QR is sent; the final message says "Payment received" only if the shop shows `paid`. Outcome stays `paid` either way; new log event `payment_status`.
 - TDD: 6 new tests failed first. `pytest -q`: 95 passed. `python -m evals.run`: 12/12 (eval_results.json rewritten). Re-ran 8 affected stress cases: messages as intended.
 - Committed and merged into `master`. Not done: submission zip not rebuilt; `tests/stress/` left uncommitted. `tests/stress/REPORT.md` notes that 4 and 6 are fixed.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), demo page merged into master
+- Merged `claude/senior-dev-consultation-review-01bf7c` (f519958): `demo/` now lives in the main folder. `pytest -q` 95 passed, `pytest demo/tests` 26 passed (copy on port 5087; 5097 was in use). Submission zip still from a99b753, without `demo/`.
