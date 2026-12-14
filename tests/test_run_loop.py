@@ -208,6 +208,7 @@ def test_change_back_and_forth(shop, tmp_path):
             "browser": dynamic_milk_browser,
             "otp": reads_code,
             **_cart_ok(),
+            "revise": lambda s, u: None,
             "reply": [
                 ToolCall("classify_reply", {"intent": "change", "reason": None, "items": [{"query": "1 L milk", "quantity": 2}], "question": None}),
                 ToolCall("classify_reply", {"intent": "change", "reason": None, "items": [{"query": "1 L milk", "quantity": 1}], "question": None}),
@@ -333,9 +334,37 @@ def test_pack_note_is_dropped_after_a_change(shop, tmp_path):
         brief=_eggs_brief(pack_note=NOTE),
         otp=reads_code,
         reply=[_intent("change", [{"query": "eggs", "quantity": 1}]), _intent("approve")],
+        revise=lambda s, u: None,
     )
     user = fake_user(shop, approval_replies=["just one pack", "yes"])
     res = run_task("Get half a dozen eggs", user, shop, llm, log_dir=str(tmp_path))
     assert res.finished.outcome == "paid"
     approvals = [m for m in user.messages if "Eggs, pack of 12 × 1" in m]
     assert NOTE in approvals[0] and NOTE not in approvals[1]
+
+
+def test_change_at_approval_is_converted_to_packs(shop, tmp_path):
+    llm = _eggs_llm(
+        brief=_eggs_brief(),
+        otp=reads_code,
+        reply=[_intent("change", [{"query": "eggs", "quantity": 6}]), _intent("approve")],
+        revise=[ToolCall("write_order", {"items": [{"query": "eggs", "quantity": 1}], "pack_note": NOTE})],
+    )
+    user = fake_user(shop, approval_replies=["make it half a dozen", "yes"])
+    res = run_task("Get a dozen eggs", user, shop, llm, log_dir=str(tmp_path))
+    assert res.finished.outcome == "paid" and user.approval_amounts == [121, 121]
+    approvals = [m for m in user.messages if "Eggs, pack of 12 × 1" in m]
+    assert NOTE not in approvals[0] and NOTE in approvals[1]
+
+
+def test_unusable_change_that_cannot_be_converted_is_asked_again(shop, tmp_path):
+    llm = _eggs_llm(
+        brief=_eggs_brief(),
+        otp=reads_code,
+        reply=[_intent("change", [{"query": "eggs", "quantity": 99}]), _intent("approve")],
+        revise=lambda s, u: None,
+    )
+    user = fake_user(shop, approval_replies=["99 more", "yes"])
+    res = run_task("Get a dozen eggs", user, shop, llm, log_dir=str(tmp_path))
+    assert res.finished.outcome == "paid" and user.approval_amounts == [121, 121]
+    assert any("clear" in m for m in user.messages)

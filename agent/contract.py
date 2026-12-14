@@ -118,6 +118,7 @@ class Approve:
 @dataclass(frozen=True)
 class ChangeOrder:
     items: tuple[Item, ...]
+    pack_note: str | None = None
 
 
 @dataclass(frozen=True)

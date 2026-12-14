@@ -79,6 +79,8 @@ The brief asks for a design note of 2 to 4 pages, and the first one was longer. 
 | The code review found three real bugs: a session that expired just before payment, no limit on wrong sign-in codes, and a crash when payment was refused with an empty cart | Each fixed test-first: a failing test, then the fix |
 | The README setup step copied `.env.example` over `.env`, which blanked keys already set in the shell | Found in the final delivery check; fixed |
 | `eval_results.json` was committed before the last code fix, so it did not show the code being submitted | Found in the final delivery check; evals re-run on the final code |
+| Changes at approval knew nothing about pack sizes: "add a dozen eggs" asked for approval of 12 packs, and every eval still passed | Found while checking my part-pack rule; changes now go through their own pack-counting call |
+| The AI stated that a part pack in a change was rounded up without a note. It had not tried it: the model listed a "500 ml" product the shop does not sell | It tested the claim when I asked about risks, and corrected it |
 
 ## Where I disagreed, and why
 
@@ -86,7 +88,7 @@ The brief asks for a design note of 2 to 4 pages, and the first one was longer. 
 * **Which free provider.** The AI reported that Grok (xAI) has no free API tier. I pointed out that Groq is a different company that does have one. We checked its limits, found them too tight to run all 12 eval scenarios in a day, and moved to the local model.
 * **Screenshots.** I ruled out sending screenshots of the page to the model, so the prototype in decision 5 compared two text views only.
 * **A cap on asking again.** The first version capped approval requests at four. I removed the number: the agent stops when replies stop making progress (decision 7).
-* **Part packs.** Asked for half a litre, the agent added 1 L without saying so. The AI first proposed asking a question, then advised only documenting the gap, because an extra question could fail an eval scenario. I proposed adding the pack to the cart and saying so in the approval message the agent already sends. That adds no question, and it was built.
+* **Part packs.** Asked for half a litre, the agent added 1 L without saying so. The AI first proposed asking a question, then advised only documenting the gap, because an extra question could fail an eval scenario. I proposed adding the pack to the cart and saying so in the approval message the agent already sends. That adds no question, and it was built. I then asked for the same rule on changes at approval.
 * **Crash recovery.** I first chose to save the run's state to disk, so a crashed run could resume. The reviewers argued that no eval restarts a run, and that a file left over from one scenario could break the next. I changed my mind: the design note describes crash recovery, but it is not built (see `SKIPPED.md`).
 * **Sign-in.** The draft treated sign-in as one step. I said it can happen at any time, and the design changed (decision 6).
 * **The diagram.** I rejected the architecture diagram in the draft as hard to read, and had it redrawn with the same content.

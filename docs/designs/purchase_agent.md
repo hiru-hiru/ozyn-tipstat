@@ -106,7 +106,7 @@ class RunResult: finished: Finished; otps: int; approvals: int; steps: int; mode
 ## 2. Q2: Approval
 
 1. At checkout, code reads total, lines and delivery, checks the total against the Pay label, then the budget **before** asking (over: never ask, tell the real total, `stopped`).
-2. The planner writes the summary ("Eggs (12) ₹96 + delivery ₹25 = ₹121"); the gate calls `chat.request_approval(121, summary)` (₹121 is the example cart) with the verified total as an `int` and blocks until a reply or `None`. A part pack is not a separate question: whole packs go in the cart and `pack_note` is printed above the summary, so the yes covers it (a later change drops the note).
+2. The planner writes the summary ("Eggs (12) ₹96 + delivery ₹25 = ₹121"); the gate calls `chat.request_approval(121, summary)` (₹121 is the example cart) with the verified total as an `int` and blocks until a reply or `None`. A part pack is not a separate question: whole packs go in the cart and `pack_note` is printed above the summary, so the yes covers it. A change is turned into whole packs by its own planner call (`revise_order`), which rewrites or drops the note.
 3. The reply becomes a command. On a yes the gate clicks Pay in the same browser, no new sign-in. Pausing belongs to the state machine, so the agent has no approval step to end its job on (Failure B).
 
 **Reading the reply.** `None` → `stopped` before any model call (§3). Every real reply goes to the model with one tool, `classify_reply` (temperature 0; summary, cart and brief as context), which returns an intent, an open reason tag and, for `change`, the full new item list. Code never inspects the reply text.

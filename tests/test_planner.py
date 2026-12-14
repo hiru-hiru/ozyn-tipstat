@@ -3,6 +3,7 @@ import pytest
 from agent.contract import Budget, ContractError, Item, Line, NeedApproval, TaskBrief
 from agent.llm import ToolCall
 from agent.planner import (
+    revise_order,
     answer_question,
     check_cart,
     classify_reply,
@@ -64,7 +65,6 @@ def test_invalid_reply_output_is_unclear():
     for out in (
         None,
         ToolCall("classify_reply", {"intent": "maybe"}),
-        ToolCall("classify_reply", {"intent": "change", "items": []}),
     ):
         assert classify_reply(FakeLLM({"reply": [out]}), "r", "s", A93, BRIEF).intent == "unclear"
 
@@ -158,3 +158,28 @@ def test_read_otp_accepts_only_digits_present_in_reply():
 def test_brief_pack_note(raw, want):
     tc = ToolCall("write_brief", {"items": [{"query": "milk", "quantity": 1}], "question": None, "budget": None, "pack_note": raw})
     assert write_brief(FakeLLM({"brief": [tc]}), "milk", "purchase").pack_note == want
+
+
+def _order(items, note=None):
+    return ToolCall("write_order", {"items": items, "pack_note": note})
+
+
+def test_revise_order_returns_packs_and_note_and_sees_the_old_note():
+    seen = []
+    llm = FakeLLM({"revise": lambda s, u: seen.append(u) or _order([{"query": "milk", "quantity": 1}], "Only 1 L is sold.")})
+    brief = TaskBrief("half a litre of milk", "purchase", (Item("milk", 1),), None, None, "You asked for half a litre.")
+    assert revise_order(llm, brief, "add half a litre more") == ((Item("milk", 1),), "Only 1 L is sold.")
+    assert "You asked for half a litre." in seen[0] and "add half a litre more" in seen[0]
+
+
+@pytest.mark.parametrize("answer", [None, _order([]), _order([{"query": "eggs", "quantity": 0}])])
+def test_revise_order_gives_nothing_on_bad_output(answer):
+    brief = TaskBrief("m", "purchase", (Item("milk", 1),), None, None)
+    assert revise_order(FakeLLM({"revise": lambda s, u: answer}), brief, "r") is None
+
+
+def test_change_with_unusable_items_is_still_a_change():
+    tc = ToolCall("classify_reply", {"intent": "change", "reason": None, "items": [{"query": "eggs", "quantity": 24}], "question": None})
+    brief = TaskBrief("m", "purchase", (Item("milk", 1),), None, None)
+    ri = classify_reply(FakeLLM({"reply": [tc]}), "two dozen eggs too", "s", A93, brief)
+    assert (ri.intent, ri.items) == ("change", None)

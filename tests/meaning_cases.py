@@ -122,3 +122,20 @@ PACK_NOTES = [
     ("Order 1 kg of curd", False),
     ("Pick up some milk and a curd", False),
 ]
+
+# Changes at approval: (packs in the order, earlier note, reply, packs wanted, needs a note)
+_HALF = "You asked for half a litre of milk; the shop sells 1 L, so I added 1 pack."
+REVISIONS = [
+    ({"milk": 1}, None, "change it to two litres", {"milk": 2}, False),
+    ({"milk": 1}, None, "one more litre please", {"milk": 2}, False),
+    ({"milk": 1}, None, "also get a loaf of bread", {"milk": 1, "bread": 1}, False),
+    ({"milk": 1, "curd": 1}, None, "drop the curd", {"milk": 1}, False),
+    ({"milk": 1}, None, "throw in a dozen eggs", {"milk": 1, "egg": 1}, False),
+    ({"milk": 1}, None, "I also want two dozen eggs", {"milk": 1, "egg": 2}, False),
+    ({"milk": 1}, None, "add 12 eggs", {"milk": 1, "egg": 1}, False),
+    ({"milk": 1}, None, "add 30 eggs", {"milk": 1, "egg": 3}, True),
+    ({"milk": 1}, None, "actually only half a litre of milk", {"milk": 1}, True),
+    ({"milk": 1}, None, "make it 1.5 litres", {"milk": 2}, True),
+    ({"milk": 1}, None, "add 250 g of curd", {"milk": 1, "curd": 1}, True),
+    ({"milk": 1}, _HALF, "add half a litre more", {"milk": 1}, False),
+]
