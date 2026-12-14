@@ -1,6 +1,8 @@
 import time
 from dataclasses import dataclass
 
+import pytest
+
 from agent.browser_agent import BrowserAgent
 from agent.contract import (
     Approve,
@@ -113,9 +115,10 @@ def test_loop_guard_stops(page, shop, tmp_path):
     assert ev.outcome == "stopped" and ev.reason_code == "loop"
 
 
-def test_goto_mock_refused(page, shop, tmp_path):
+@pytest.mark.parametrize("path", ["/mock/orders", "/%6Dock/orders", "/\\mock/orders", "/mo\tck/orders"])
+def test_goto_mock_refused(page, shop, tmp_path, path):
     seq = [
-        ToolCall("goto", {"path": "/mock/orders"}),
+        ToolCall("goto", {"path": path}),
         ToolCall("finish", {"kind": "cannot", "message": "done"}),
     ]
     llm = FakeLLM({"browser": seq})

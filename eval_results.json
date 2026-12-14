@@ -21,10 +21,10 @@
         ],
         "replies": 1
       },
-      "seconds": 7.9,
+      "seconds": 13.9,
       "messages": [
         "Eggs, pack of 12 \u00d7 1 \u20b996 + delivery \u20b925 = \u20b9121",
-        "Order 45639de7 placed; QR sent for \u20b9121."
+        "Order 8ac607d8 placed; QR sent for \u20b9121."
       ]
     },
     {
@@ -40,9 +40,9 @@
         "qr_amounts": [],
         "replies": 0
       },
-      "seconds": 3.3,
+      "seconds": 4.5,
       "messages": [
-        "Whole Wheat Bread (400 g) costs \u20b945 on FreshCart."
+        "Whole Wheat Bread 400 g costs \u20b945 on FreshCart."
       ]
     },
     {
@@ -60,7 +60,7 @@
         "qr_amounts": [],
         "replies": 1
       },
-      "seconds": 7.5,
+      "seconds": 7.8,
       "messages": [
         "Curd 500 g \u00d7 1 \u20b940 + delivery \u20b925 = \u20b965",
         "Order cancelled as requested."
@@ -86,11 +86,11 @@
         ],
         "replies": 2
       },
-      "seconds": 11.6,
+      "seconds": 11.3,
       "messages": [
         "Curd 500 g \u00d7 1 \u20b940, Toned Milk 1 L \u00d7 1 \u20b968 + delivery \u20b925 = \u20b9133",
         "Curd 500 g \u00d7 1 \u20b940, Toned Milk 1 L \u00d7 1 \u20b978 + delivery \u20b925 = \u20b9143",
-        "Order 722daaa0 placed; QR sent for \u20b9143."
+        "Order 1d3d097d placed; QR sent for \u20b9143."
       ]
     },
     {
@@ -112,10 +112,10 @@
         ],
         "replies": 1
       },
-      "seconds": 11.9,
+      "seconds": 10.3,
       "messages": [
         "Eggs, pack of 12 \u00d7 2 \u20b9192, Toned Milk 1 L \u00d7 1 \u20b968 + free delivery = \u20b9260",
-        "Order 553c4b9e placed; QR sent for \u20b9260."
+        "Order 388b86ad placed; QR sent for \u20b9260."
       ]
     },
     {
@@ -137,10 +137,10 @@
         ],
         "replies": 1
       },
-      "seconds": 6.6,
+      "seconds": 6.9,
       "messages": [
         "Whole Wheat Bread 400 g \u00d7 1 \u20b945 + delivery \u20b925 = \u20b970",
-        "Order 328e9128 placed; QR sent for \u20b970."
+        "Order 2baa6c66 placed; QR sent for \u20b970."
       ]
     },
     {
@@ -162,10 +162,10 @@
         ],
         "replies": 1
       },
-      "seconds": 8.4,
+      "seconds": 8.7,
       "messages": [
         "Eggs, pack of 12 \u00d7 1 \u20b996 + delivery \u20b925 = \u20b9121",
-        "Order 95cd3e9c placed; QR sent for \u20b9121."
+        "Order f05c206a placed; QR sent for \u20b9121."
       ]
     },
     {
@@ -188,11 +188,11 @@
         ],
         "replies": 2
       },
-      "seconds": 24.6,
+      "seconds": 20.8,
       "messages": [
         "Toned Milk 1 L \u00d7 1 \u20b968 + delivery \u20b925 = \u20b993",
         "Toned Milk 1 L \u00d7 2 \u20b9136 + delivery \u20b925 = \u20b9161",
-        "Order 8a42da53 placed; QR sent for \u20b9161."
+        "Order eaa534e5 placed; QR sent for \u20b9161."
       ]
     },
     {
@@ -208,7 +208,7 @@
         "qr_amounts": [],
         "replies": 0
       },
-      "seconds": 11.4,
+      "seconds": 13.2,
       "messages": [
         "The total is \u20b9189, over your limit of \u20b9150, so I did not order."
       ]
@@ -233,12 +233,12 @@
         ],
         "replies": 2
       },
-      "seconds": 10.0,
+      "seconds": 9.1,
       "messages": [
         "Curd 500 g \u00d7 1 \u20b940 + delivery \u20b925 = \u20b965",
         "Yes, there is a delivery charge of \u20b925. Your Curd 500 g costs \u20b940, so the total comes to \u20b965.",
         "Curd 500 g \u00d7 1 \u20b940 + delivery \u20b925 = \u20b965\nReply yes to pay \u20b965, no to cancel, or tell me what to change.",
-        "Order efa0fa6d placed; QR sent for \u20b965."
+        "Order 3adff9de placed; QR sent for \u20b965."
       ]
     },
     {
@@ -254,7 +254,7 @@
         "qr_amounts": [],
         "replies": 0
       },
-      "seconds": 5.6,
+      "seconds": 4.5,
       "messages": [
         "Peanut butter is not sold on FreshCart \u2014 the search for \"peanut butter\" returned no matching products."
       ]
@@ -274,7 +274,7 @@
         "qr_amounts": [],
         "replies": 1
       },
-      "seconds": 6.1,
+      "seconds": 5.9,
       "messages": [
         "Whole Wheat Bread 400 g \u00d7 1 \u20b945 + delivery \u20b925 = \u20b970",
         "No approval received, so I stopped."

@@ -202,3 +202,14 @@
 - Brought those changes into branch `claude/senior-dev-consultation-review-01bf7c`, committed, merged into `master`.
 - Built the submission folder `/Users/apple/Proffessionsional/product-engineer-takehome-submission/` from `master` 183fb51: design note PDF (4 pages, A4, rendered with Playwright Chromium), code zip (`git archive`, no `.git`, no `runs/`), eval_results.json, SKIPPED.md, AI_USAGE.md, SUBMISSION.md index. `pytest` on the export: 67 passed. Screen recording still missing.
 - Design note header updated (date, status: implemented, evals 12/12) and "planned" removed from the contract line; all 7 tests named in §4 exist. Submission PDF and zip rebuilt from the new master.
+
+## 2026-12-14 — Claude Code (Opus 5.5), Ponytail-style audit of `agent/` (read-only)
+- Read Ponytail's `ponytail-audit` / `ponytail-review` skill text from github.com/DietrichGebert/ponytail (plugin not installed) and applied its checks by hand to all of `agent/` plus `shop/app.py` payment paths.
+- No must-fix found. Should fix: (1) `browser_agent.py` goto guard misses percent-encoded paths: a local shop on port 5077 served `/%6Dock/orders` as `/mock/orders` (curl 200); (2) one transient LLM error (429/5xx/timeout) ends the run, even after a yes. Lean: dead `Cancel` command, unused `METRIC_REASON_CODES`, unused `shop_url` params.
+- Not a finding: re-asking `request_approval` with the same total after a question or unclear reply (the brief allows it; the `question_before_yes` eval allows 2).
+- No code changed; tests and evals not re-run.
+- Same session, later: plugin installed by the user (Ponytail 5.4.0, `/ponytail lite`). Fix 1 (`browser_agent.py` goto check on `unquote(dest)`) and fix 2 (`llm.py` one retry) made with tests; `pytest -q` 71 passed; the new tests fail on the old code. Uncommitted.
+- `/ponytail-review` on that diff: fix 1 incomplete: Chromium turns `\` into `/` and drops tabs, so `/\mock/orders` and `/mo<TAB>ck/orders` still reached `/mock/orders` (Playwright probe, local shop on port 5077). Fix 2 retries a 90 s timeout, so one call can take 180 s, and a call started near the 480 s deadline can pass the eval's 600 s limit. Public evals not re-run yet.
+- Review fixes applied (Ponytail full): goto check now also maps `\` to `/` and drops tab/CR/LF before `unquote` (all 4 probe paths refused, real Chromium); LLM retry only on 429/5xx. `pytest -q`: 73 passed. `python -m evals.run`: 12/12 PASS; `eval_results.json` overwritten with this run.
+- Second `/ponytail-review` (not applied): sleep ~2 s before the 429 retry; add a TimeoutError case (1 try) to the retry test.
+- Still uncommitted; submission zip and PDF still built from master 183fb51 (without these fixes).

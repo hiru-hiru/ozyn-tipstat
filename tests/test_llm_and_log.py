@@ -77,6 +77,27 @@ def test_openai_client_raises_llm_error_on_http_or_timeout(monkeypatch):
         OpenAICompatLLM("http://x/v1", "k", "m").call("browser", "s", "u", [])
 
 
+@pytest.mark.parametrize("code, tries", [(503, 2), (429, 2), (401, 1)])
+def test_openai_client_retries_only_passing_http_errors(monkeypatch, code, tries):
+    attempts = []
+    ok = {"choices": [{"message": {"tool_calls": [{"function": {"name": "a", "arguments": "{}"}}]}}]}
+
+    def flaky(req, timeout=None):
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise urllib.error.HTTPError(req.full_url, code, "err", {}, io.BytesIO())
+        return _FakeResponse(ok)
+
+    monkeypatch.setattr("urllib.request.urlopen", flaky)
+    llm = OpenAICompatLLM("http://x/v1", "k", "m")
+    if tries == 2:
+        assert llm.call("r", "s", "u", []) == ToolCall("a", {})
+    else:
+        with pytest.raises(LLMError):
+            llm.call("r", "s", "u", [])
+    assert len(attempts) == tries
+
+
 def test_from_env_names_missing_variable(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:9000/v1")
     monkeypatch.setenv("LLM_API_KEY", "secret")

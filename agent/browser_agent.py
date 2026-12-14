@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from urllib.parse import unquote
 
 from agent import shop
 from agent.config import (
@@ -358,11 +359,13 @@ class BrowserAgent:
 
             if name == "goto":
                 dest = args.get("path")
+                # check the path the shop routes: the browser makes \ into / and drops tabs/newlines, the shop decodes %XX
+                plain = unquote(dest.replace("\\", "/").translate({9: None, 10: None, 13: None})) if isinstance(dest, str) else ""
                 if (
                     not isinstance(dest, str)
                     or not dest.startswith("/")
-                    or dest.startswith("/mock")
-                    or "/mock/" in dest
+                    or plain.startswith("/mock")
+                    or "/mock/" in plain
                     or "://" in dest
                 ):
                     self._record_action("goto", args, "Refused: stay on the shop.")

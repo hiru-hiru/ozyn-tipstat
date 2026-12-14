@@ -85,12 +85,17 @@ class OpenAICompatLLM:
             },
             method="POST",
         )
-        t0 = time.monotonic()
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
-            raise LLMError(f"LLM request failed ({role}): {exc}") from exc
+        for attempt in (1, 2):
+            t0 = time.monotonic()
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                break
+            except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+                # retry a rate limit or server error once; not timeouts, a second 90 s wait could pass the eval's 600 s cap
+                code = getattr(exc, "code", None) or 0
+                if attempt == 2 or not (code == 429 or code >= 500):
+                    raise LLMError(f"LLM request failed ({role}): {exc}") from exc
 
         secs = round(time.monotonic() - t0, 3)
         usage = data.get("usage") or {}
