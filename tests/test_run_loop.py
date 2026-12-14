@@ -6,8 +6,9 @@ import requests
 
 from agent.llm import ToolCall
 from agent.run_loop import run_task
+from shop.mock_client import latest_otp
 from tests.conftest import fake_user, orders, sms
-from tests.fakes import DownLLM, FakeLLM, shopper
+from tests.fakes import DownLLM, FakeLLM, reads_code, shopper
 
 
 @pytest.fixture(autouse=True)
@@ -32,6 +33,7 @@ def test_yes_pays_in_same_run(shop, tmp_path):
             **_goods_purchase(),
             "brief": [ToolCall("write_brief", {"items": [{"query": "eggs", "quantity": 1}], "question": None, "budget": None})],
             "browser": shopper({"Eggs, pack of 12": 1}),
+            "otp": reads_code,
             **_cart_ok(),
             "reply": [ToolCall("classify_reply", {"intent": "approve", "reason": None, "items": None, "question": None})],
         }
@@ -45,12 +47,42 @@ def test_yes_pays_in_same_run(shop, tmp_path):
     assert user.approval_amounts == [121]
 
 
+def _eggs_llm(**extra):
+    return FakeLLM(
+        {
+            **_goods_purchase(),
+            "brief": [ToolCall("write_brief", {"items": [{"query": "eggs", "quantity": 1}], "question": None, "budget": None})],
+            "browser": shopper({"Eggs, pack of 12": 1}),
+            **_cart_ok(),
+            "reply": [ToolCall("classify_reply", {"intent": "approve", "reason": None, "items": None, "question": None})],
+            **extra,
+        }
+    )
+
+
+def test_otp_reply_with_words_signs_in(shop, tmp_path):
+    user = fake_user(shop, approval_replies=["Sure"])
+    user.request_otp = lambda phone: f"my code is {latest_otp(phone, shop)}"
+    res = run_task("Get a dozen eggs", user, shop, _eggs_llm(otp=reads_code), log_dir=str(tmp_path))
+    assert res.finished.outcome == "paid"
+    assert len(sms(shop)) == 1
+
+
+def test_otp_reply_without_code_twice_stops(shop, tmp_path):
+    user = fake_user(shop, approval_replies=["Sure"])
+    user.request_otp = lambda phone: "I have no idea"
+    res = run_task("Get a dozen eggs", user, shop, _eggs_llm(otp=reads_code), log_dir=str(tmp_path))
+    assert res.finished.outcome == "stopped" and res.finished.reason_code == "otp_unreadable"
+    assert orders(shop) == []
+
+
 def test_approval_is_not_the_end(shop, tmp_path):
     llm = FakeLLM(
         {
             **_goods_purchase(),
             "brief": [ToolCall("write_brief", {"items": [{"query": "eggs", "quantity": 1}], "question": None, "budget": None})],
             "browser": shopper({"Eggs, pack of 12": 1}),
+            "otp": reads_code,
             **_cart_ok(),
             "reply": [ToolCall("classify_reply", {"intent": "approve", "reason": None, "items": None, "question": None})],
         }
@@ -75,6 +107,7 @@ def test_lookup_cannot_pay(shop, tmp_path):
             "task_money": [ToolCall("answer", {"money_should_move": "no"})],
             "brief": [ToolCall("write_brief", {"items": [{"query": "eggs", "quantity": 1}], "question": "price?", "budget": None})],
             "browser": click_pay_at_checkout,
+            "otp": reads_code,
         }
     )
     user = fake_user(shop, approval_replies=["Yes"])
@@ -105,6 +138,7 @@ def test_no_yes_no_pay(shop, tmp_path, replies, reply_calls):
             **_goods_purchase(),
             "brief": [ToolCall("write_brief", {"items": [{"query": "eggs", "quantity": 1}], "question": None, "budget": None})],
             "browser": shopper({"Eggs, pack of 12": 1}),
+            "otp": reads_code,
             **_cart_ok(),
             "reply": reply_calls,
         }
@@ -127,6 +161,7 @@ def test_total_mismatch_blocks_pay(shop, chaos, tmp_path):
                 )
             ],
             "browser": shopper({"Toned Milk 1 L": 1, "Curd 500 g": 1}),
+            "otp": reads_code,
             **_cart_ok(),
             "reply": [
                 ToolCall("classify_reply", {"intent": "approve", "reason": None, "items": None, "question": None}),
@@ -171,6 +206,7 @@ def test_change_back_and_forth(shop, tmp_path):
             **_goods_purchase(),
             "brief": [ToolCall("write_brief", {"items": [{"query": "1 L milk", "quantity": 1}], "question": None, "budget": None})],
             "browser": dynamic_milk_browser,
+            "otp": reads_code,
             **_cart_ok(),
             "reply": [
                 ToolCall("classify_reply", {"intent": "change", "reason": None, "items": [{"query": "1 L milk", "quantity": 2}], "question": None}),
@@ -192,6 +228,7 @@ def test_question_then_yes(shop, tmp_path):
             **_goods_purchase(),
             "brief": [ToolCall("write_brief", {"items": [{"query": "curd", "quantity": 1}], "question": None, "budget": None})],
             "browser": shopper({"Curd 500 g": 1}),
+            "otp": reads_code,
             **_cart_ok(),
             "reply": [
                 ToolCall("classify_reply", {"intent": "question", "reason": None, "items": None, "question": "delivery?"}),
@@ -222,6 +259,7 @@ def test_over_budget_never_asks(shop, tmp_path):
                 )
             ],
             "browser": shopper({"Eggs, pack of 12": 1, "Toned Milk 1 L": 1}),
+            "otp": reads_code,
         }
     )
     user = fake_user(shop)
@@ -239,6 +277,7 @@ def test_expiry_during_approval_pays_without_reask(shop, chaos, tmp_path):
             **_goods_purchase(),
             "brief": [ToolCall("write_brief", {"items": [{"query": "eggs", "quantity": 1}], "question": None, "budget": None})],
             "browser": shopper({"Eggs, pack of 12": 1}),
+            "otp": reads_code,
             **_cart_ok(),
             "reply": [ToolCall("classify_reply", {"intent": "approve", "reason": None, "items": None, "question": None})],
         }

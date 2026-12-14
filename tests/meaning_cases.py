@@ -98,3 +98,13 @@ REPLIES = [
     ("nothing to add", "moved_on"),
     ("tell me a joke instead", "moved_on"),
 ]
+
+OTP_REPLIES = [
+    ("338027", "338027"),
+    ("The otp is 338027", "338027"),
+    ("code: 338027", "338027"),
+    ("it's 338027 thanks", "338027"),
+    ("here you go - 338027", "338027"),
+    ("I didn't get any code", None),
+    ("wait", None),
+]
