@@ -1,4 +1,4 @@
-# One approval, one run: FreshCart purchase agent
+# FreshCart Purchase Agent: Design Note
 
 * **Author:** Hirthik
 * **Date:** 2026-12-12, updated 2026-12-14
