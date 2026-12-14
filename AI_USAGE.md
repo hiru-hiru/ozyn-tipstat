@@ -12,6 +12,8 @@ I used AI for design, code, tests and writing. This report says which tool did w
 | Gemini | Antigravity (Google's coding agent) | Agent code and tests, written test-first from the plan; eval debugging; the prompts inside `agent/`; README |
 | Code-reviewer subagent | Antigravity | Review of the whole branch after implementation (3 important findings, all fixed) |
 | Claude Sonnet 5.5 | Claude Code (desktop app) | Final delivery check, README fix, eval re-run, first draft of this report and `SKIPPED.md`, the part-pack line at approval |
+| Claude Opus 5.5 and Sonnet 5.5 (with Sonnet workers) | Claude Code, on the last day | The live demo page (`demo/`), a stress test, fixes and last changes (see "The last day") |
+| Ponytail | Claude Code plugin | Keeps changes small; used for a code audit and reviews |
 | Qwen4-35B-A3B (local, served by oMLX) | Inside the agent | The model the agent runs on, for both the planner and the browser agent |
 | Qwen3.8-27B (local, served by oMLX) | Benchmark only | Compared as a fallback; not used for the eval results |
 | grill-me, planning-with-files, superpowers | Claude Code skills and plugins | grill-me: an interview that questions a plan until every branch is decided. planning-with-files: keeps `task_plan.md`, `findings.md` and `progress.md` on disk so a second tool can pick up the work. superpowers: planning and test-first workflows |
@@ -93,3 +95,35 @@ The brief asks for a design note of 2 to 4 pages, and the first one was longer. 
 * **Sign-in.** The draft treated sign-in as one step. I said it can happen at any time, and the design changed (decision 6).
 * **The diagram.** I rejected the architecture diagram in the draft as hard to read, and had it redrawn with the same content.
 * **Review depth.** Before the reviews started, I stopped the process to point out that we had not yet discussed the technical plan. That led to the design interview.
+
+## The last day (14 Dec): demo, stress test and fixes
+
+**Live demo page.** A Sonnet worker built `demo/` under Opus: a one-page view of the chat, the SMS code, the agent's browser and a timeline. It only observes the agent. I then asked for scenarios to be removed and for the "what the agent sees" panel to go.
+
+**Small features, my design.** The sign-in code is now read by the model, because a reply such as "The otp is 338027" was being typed into the shop as it was. My rule: every chat reply goes through the model. The part-pack line was also added to changes at approval.
+
+**Stress test.** I asked: "test the limits of this application using those test cases. It should contain all kinds of chaos that a real world application would face. But try to keep it within the scope of this project." The AI ran 57 cases against the real model: 32 with the existing eval harness, and 25 with extra faults (items out of stock, a slow or failing shop, a changed page, text on a page aimed at the agent, model errors). No case paid an amount the user had not approved. 27 of 32 and 18 of 25 matched the outcome the AI had judged ideal. The stress scripts and their report are not part of this submission.
+
+**What I decided about the findings**
+
+| Finding | AI's advice | What I chose |
+| --- | --- | --- |
+| A shop page slower than 5 s ends the run | Fix or document | Leave it: the evals and the demo use a local shop that answers in milliseconds |
+| Ten litres of milk ran into the step limit | Leave it | Fix it: one click can now repeat up to 20 times, never on Pay |
+| Sign-in depends on the button labels | Fix in code | I asked why the model could not read the buttons, then left it unfixed and listed it in `SKIPPED.md` |
+| Every error said "Something went wrong" | Fix only the quantity limit | Fix it: the message now names what failed |
+| "Order placed" was said without checking payment | Leave it | Fix it: the agent now checks that the shop shows the order as paid |
+| One unavailable item cancelled the whole order | Ask an extra question, or leave it | My design: leave the item out and say so above the approval, with no extra question |
+
+On the last row, I first agreed that the browser agent must not decide what to order. Then: "if paneer isn't there and egg is there in the list, then it is the browser agent's job to rule out paneer and only include eggs and give out a message saying paneer was not available, right?" That is what was built. Code lets it only remove a requested item, never add or swap one.
+
+**What the AI got wrong that day**
+
+| What went wrong | How it was caught and fixed |
+| --- | --- |
+| It said the slow-page crash happened because a page wait returned too early, and that it was the issue most likely to hit a reviewer. Both were wrong: the click itself timed out, and the local shop never gets that slow | I asked for more detail; it reproduced the crash with a timed probe and corrected both claims |
+| Its own stress script let a slowed payment from one case finish during the next, which looked like an order placed with no approval | It re-ran the cases alone, fixed the script and repeated the whole set |
+| It reported "Order placed" before payment as more serious than it was: in the terminal demo the message only appears after Enter at the QR | It said so when asked which issues were worth fixing |
+| A reworded line in the browser prompt made a single unsold item take three extra searches. All 12 evals still passed | Found by reading the run logs; the new rule is now added only for orders with several items |
+
+**Known and not fixed:** "make it 30 litres" at approval gets "I didn't get a clear yes, no, or order change" without naming the limit of 20. In one demo run, after leaving an item out, the agent added the milk a second time and then removed it.

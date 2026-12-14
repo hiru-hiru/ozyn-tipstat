@@ -313,3 +313,6 @@
 - Design note re-rendered (4 pages, same script as before); code zip excludes `AGENTS.md` and `notes/email_tipstat_model.md`, includes `demo/`; eval results, skipped list, AI usage report, SUBMISSION.md updated.
 - On the unzipped export: `pytest` 99 passed, `demo/tests` 26 passed, `pytest -m model` 7 passed (purchases 19/20). Evals 12/12 are from the same agent code.
 - Still missing: screen recording and the email. AI_USAGE.md does not mention today's later work (stress test, fixes, demo changes).
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), AI usage report: the last day added
+- `AI_USAGE.md`: new section on the demo page, stress test, decisions and AI mistakes of 14 Dec. Report and code zip in the submission folder rebuilt from this commit.
