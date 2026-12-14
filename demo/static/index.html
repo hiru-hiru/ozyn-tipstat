@@ -98,24 +98,17 @@ input::placeholder { color: var(--off-ink); }
 #codeage { color: var(--mute); font-size: 12px; margin-top: 4px; }
 
 /* right */
-#right { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; min-height: 0; }
-.win { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+#right { display: flex; flex-direction: column; min-height: 0; }
+.win { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
 .bar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--chrome); border-bottom: 1px solid var(--line); }
 .dots { display: flex; gap: 5px; } .dots i { width: 10px; height: 10px; border-radius: 50%; background: #4a566d; display: block; }
 #url { flex: 1; background: var(--well); border-radius: 8px; padding: 3px 10px; font: 12px var(--mono); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--line); }
-#stagewrap { padding: 12px; background: var(--well); flex: 1; min-height: 0; display: flex; align-items: flex-start; }
-#stage { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 14px rgba(0,0,0,.6); }
+#stagewrap { margin: 12px; flex: 1; min-height: 0; display: grid; place-items: start center; container-type: size; }
+#stage { position: relative; width: min(100cqw, 100cqh * 4 / 3); aspect-ratio: 4 / 3; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 14px rgba(0,0,0,.6); }
 #shot { width: 100%; height: 100%; display: block; object-fit: contain; }
 #empty { position: absolute; inset: 0; display: grid; place-items: center; background: var(--view-bg); color: var(--off-ink); text-align: center; }
 #hl { position: absolute; border: 3px solid #ef4444; border-radius: 6px; background: rgba(239,68,68,.12); pointer-events: none; opacity: 0; transition: opacity .35s; box-shadow: 0 0 0 4px rgba(239,68,68,.18); }
 #hl.on { opacity: 1; }
-
-#viewcard { display: flex; flex-direction: column; min-height: 0; }
-#action { min-height: 30px; margin-bottom: 8px; }
-.achip { display: inline-block; font: 600 13px var(--mono); background: #2b3550; color: #fff; border: 1px solid #44527a; padding: 5px 11px; border-radius: 8px; }
-#view { flex: 1; overflow: auto; margin: 0; font: 12px/1.55 var(--mono); background: var(--view-bg); color: #cdd5e4; border: 1px solid var(--line); border-radius: 10px; padding: 8px 0; white-space: pre-wrap; word-break: break-word; }
-#view div { padding: 0 12px; }
-#view div.pick { background: rgba(250,204,21,.22); color: #fff; border-left: 3px solid #facc15; padding-left: 9px; font-weight: 700; }
 
 /* timeline */
 #tl { display: flex; flex-direction: column; min-height: 0; padding: 12px 16px; }
@@ -182,11 +175,6 @@ input::placeholder { color: var(--off-ink); }
         </div>
       </div>
     </div>
-    <div class="card pad" id="viewcard">
-      <h2>What the agent sees</h2>
-      <div id="action"></div>
-      <pre id="view"></pre>
-    </div>
   </div>
 </main>
 
@@ -200,7 +188,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const BASE = ['Planning', 'Shopping', 'SignIn', 'AtCheckout', 'AwaitingApproval', 'Paying'];
 let chips = [], scenarios = {}, selected = null, running = false, t0 = null, offer = false; // offer: suggestion not used yet
-let lastView = '', pickRef = null, hlTimer = null;
+let hlTimer = null;
 
 /* ---------- ribbon ---------- */
 function resetRibbon() { chips = [{label: 'Planning', cls: 'cur'}]; drawRibbon(); }
@@ -271,15 +259,7 @@ $('send').onclick = sendReply;
 $('suggest').onclick = () => { $('reply').value = scenarios[selected].message; offer = false; setWaiting(null); $('reply').focus(); };
 $('reply').onkeydown = e => { if (e.key === 'Enter') sendReply(); };
 
-/* ---------- agent's view + video ---------- */
-function drawView() {
-  const lines = lastView.split('\n');
-  $('view').innerHTML = lines.map(l => {
-    const pick = pickRef != null && l.startsWith(`[${pickRef}]`);
-    return `<div class="${pick ? 'pick' : ''}">${esc(l) || '&nbsp;'}</div>`;
-  }).join('');
-  const p = $('view').querySelector('.pick'); if (p) p.scrollIntoView({block: 'nearest'});
-}
+/* ---------- video ---------- */
 function highlight(box) {
   if (!box) return;
   const k = $('stage').clientWidth / 1024, h = $('hl');
@@ -304,11 +284,9 @@ const handlers = {
   frame(e) {
     $('shot').src = 'data:image/jpeg;base64,' + e.data; $('shot').hidden = false; $('empty').hidden = true;
   },
-  view(e) { $('url').textContent = e.url; lastView = e.text; pickRef = null; drawView(); },
+  view(e) { $('url').textContent = e.url; },
   target(e) { highlight(e.box); },
   model(e) {
-    if (e.role === 'browser' && e.args && e.args.ref != null) { pickRef = e.args.ref; drawView(); }
-    if (e.role === 'browser') $('action').innerHTML = e.tool ? `<span class="achip">${esc(e.tool)} ${esc(argText(e.args))}</span>` : '';
     tl('model', 't-model', `${e.role}: ${e.tool ? e.tool + ' ' + argText(e.args) : 'no tool'} · ${e.secs}s`);
   },
   log(e) {
@@ -345,9 +323,9 @@ const handlers = {
 };
 function clearAll(keepChat) {
   if (!keepChat) $('chat').innerHTML = '';
-  $('tlist').innerHTML = ''; $('view').innerHTML = ''; $('action').innerHTML = '';
+  $('tlist').innerHTML = '';
   $('url').textContent = "Agent's browser"; $('shot').hidden = true; $('empty').hidden = false;
-  lastView = ''; pickRef = null; $('hl').classList.remove('on'); setWaiting(null);
+  $('hl').classList.remove('on'); setWaiting(null);
 }
 
 const es = new EventSource('/events');

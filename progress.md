@@ -305,3 +305,6 @@
 
 ## 2026-12-14 — Claude Code (Sonnet 5.5), demo: correction of the last entry
 - The wrong scenario had been removed. "Price changes after yes" is back as C; "Code at payment" is removed. Letters: A Order, B Price check, C Price changes after yes, D Over budget, E Custom. `pytest demo/tests` 26 passed. `otp_at_payment` is still a switch under Custom.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), demo: "What the agent sees" panel removed
+- The browser view now takes the whole right side. Timeline, highlight box and URL bar unchanged. `pytest demo/tests` 26 passed; layout checked at 1440x900 by screenshot.

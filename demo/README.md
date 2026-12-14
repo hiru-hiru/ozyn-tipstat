@@ -1,6 +1,6 @@
 # Live demo page
 
-Runs the real agent against the real shop and the local model, and shows chat, phone, the agent's browser (live video), what the model sees, the state ribbon and the money-gate timeline in one window. Not part of the graded code.
+Runs the real agent against the real shop and the local model, and shows chat, phone, the agent's browser (live video), the state ribbon and the money-gate timeline in one window. Not part of the graded code.
 
 ```
 .venv/bin/python -m shop.app                       # 1. shop on :5050
