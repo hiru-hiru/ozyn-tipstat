@@ -98,12 +98,31 @@ def test_openai_client_retries_only_passing_http_errors(monkeypatch, code, tries
     assert len(attempts) == tries
 
 
-def test_from_env_names_missing_variable(monkeypatch):
+def test_from_env_names_missing_variable(monkeypatch, tmp_path):
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:9000/v1")
     monkeypatch.setenv("LLM_API_KEY", "secret")
     monkeypatch.delenv("LLM_MODEL", raising=False)
-    with pytest.raises(LLMError, match="LLM_MODEL"):
-        from_env()
+    with pytest.raises(LLMError, match=r"LLM_MODEL.*\.env"):
+        from_env(tmp_path / ".env")
+
+
+def test_from_env_reads_dotenv_file(monkeypatch, tmp_path):
+    for var in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"):
+        monkeypatch.delenv(var, raising=False)
+    env = tmp_path / ".env"
+    env.write_text('# model settings\nLLM_BASE_URL=http://host:1/v1\n\nLLM_MODEL="m-1"\nLLM_API_KEY = k\n')
+    llm = from_env(env)
+    assert (llm.base_url, llm.model, llm.api_key) == ("http://host:1/v1", "m-1", "k")
+
+
+def test_from_env_shell_value_wins_over_dotenv(monkeypatch, tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("LLM_BASE_URL=http://file/v1\nLLM_MODEL=file-model\nLLM_API_KEY=file-key\n")
+    monkeypatch.setenv("LLM_MODEL", "shell-model")
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    llm = from_env(env)
+    assert (llm.model, llm.base_url) == ("shell-model", "http://file/v1")
 
 
 def test_fake_and_down_llm():

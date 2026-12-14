@@ -4,7 +4,7 @@ Runs the real agent against the real shop and the local model, and shows chat, p
 
 ```
 .venv/bin/python -m shop.app                       # 1. shop on :5050
-export LLM_BASE_URL=... LLM_MODEL=... LLM_API_KEY=...   # 2. as in the main README
+cp -n .env.example .env                            # 2. creates .env if missing; put your model in it
 .venv/bin/python -m demo.server                    # 3. demo on :5070 (not :5060, browsers block it)
 open http://127.0.0.1:5070                         # 4. use a 1440x900 or larger window
 .venv/bin/python -m pytest demo/tests -q           # optional: demo tests

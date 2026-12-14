@@ -7,12 +7,12 @@ An agent that buys groceries on FreshCart, a local test shop: the user approves 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 playwright install chromium
-export LLM_BASE_URL="http://127.0.0.1:9000/v1" LLM_MODEL="your-model-name" LLM_API_KEY="your-key"   # edit first
+cp -n .env.example .env                                  # creates .env if missing; put your model in it
 pytest                                                   # unit and integration tests (no model needed)
 python -m evals.run                                      # all 12 public scenarios -> eval_results.json
 ```
 
-Command 3 takes any OpenAI-compatible endpoint that supports tool calling. Skip it if the three variables are already exported; the names are also listed in `.env.example`.
+The agent reads `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` from `.env` in the repo root. Any OpenAI-compatible endpoint that supports tool calling works; `.env.example` has a filled-in example for each provider below. A variable already exported in the shell takes priority over `.env`.
 
 | Provider | `LLM_BASE_URL` | `LLM_MODEL` |
 | --- | --- | --- |
@@ -47,9 +47,20 @@ pytest && pytest -m model
 | `agent/` | The purchase agent. `main.py` has `run(message, chat, shop_url)`; `run_loop.py` drives the planner (`planner.py`) and browser agent (`browser_agent.py`); `money_gate.py` holds the money rules |
 | `evals/` | The public eval set and its runner. It starts the agent in its own process for each scenario |
 | `tests/` | Unit and integration tests with a fake model (`pytest`), and real-model meaning checks (`pytest -m model`) |
-| `demo/` | A live demo page: chat, phone, the agent's browser and a timeline in one window. See `demo/README.md` |
+| `demo/` | The live demo page (see Live demo below) |
 
 Try it by hand: `python -m shop.app` in one terminal, `python -m agent.main` in another.
+
+## Live demo
+
+A browser page that runs the real agent against the shop and the model, and shows everything at once: the chat, the phone that receives the sign-in code, the agent's browser as live video, the current state, and a timeline of what the money gate allowed or refused.
+
+```bash
+python -m shop.app          # 1. the shop on http://127.0.0.1:5050
+python -m demo.server       # 2. the demo on http://127.0.0.1:5070 (in a second terminal; open it in a 1440x900 or larger window)
+```
+
+Pick a scenario (order, price check, price change after the yes, over budget, or your own message), send its message, and play the user in the chat box: type the sign-in code from the phone panel and reply to the approval. Reset clears the page and the shop between runs. `demo/README.md` lists what each scenario should show.
 
 ## The shop
 

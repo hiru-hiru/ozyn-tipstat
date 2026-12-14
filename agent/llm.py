@@ -8,6 +8,7 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 from agent.config import MODEL_MAX_TOKENS, MODEL_TIMEOUT_S
@@ -129,13 +130,37 @@ class OpenAICompatLLM:
         return ToolCall(name=name, args=args)
 
 
-def from_env() -> OpenAICompatLLM:
-    """Create an OpenAICompatLLM from LLM_BASE_URL, LLM_API_KEY, and LLM_MODEL."""
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+
+
+def _read_env_file(path: Path) -> dict[str, str]:
+    """KEY=value lines; blank lines and # comments skipped, surrounding quotes removed."""
+    if not path.is_file():
+        return {}
+    values: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        val = val.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in "\"'":
+            val = val[1:-1]
+        values[key.strip()] = val
+    return values
+
+
+def from_env(env_file: Path = ENV_FILE) -> OpenAICompatLLM:
+    """Create an OpenAICompatLLM from LLM_BASE_URL, LLM_API_KEY, and LLM_MODEL.
+
+    Values come from the .env file at the repo root; a variable already set in the
+    environment wins, so the eval runner and CI can still pass their own."""
+    file_values = _read_env_file(env_file)
     values: dict[str, str] = {}
     for var in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"):
-        val = os.environ.get(var, "").strip()
+        val = os.environ.get(var, "").strip() or file_values.get(var, "").strip()
         if not val:
-            raise LLMError(f"Missing required environment variable: {var}")
+            raise LLMError(f"Missing {var}: set it in {env_file} (copy .env.example)")
         values[var] = val
     return OpenAICompatLLM(
         base_url=values["LLM_BASE_URL"],
