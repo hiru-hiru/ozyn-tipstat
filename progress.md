@@ -215,3 +215,8 @@
 - Still uncommitted; submission zip and PDF still built from master 183fb51 (without these fixes).
 - Shipped: fix commit `04d13ad` fast-forwarded into `master`; `pytest` on master 73 passed. Submission folder rebuilt from `04d13ad`: code zip (`git archive`, same layout as before), `3_eval_results.json` (12/12 run of 14 Dec), `SUBMISSION.md` (commit, 73 tests, eval date). Design note PDF, `5_skipped.md`, `6_ai_usage_report.md` unchanged (sources unchanged since 3d4a771). `pytest` on the unzipped export: 73 passed. Old zip/eval/index backed up in the session scratchpad only.
 - Not done: second `/ponytail-review` points (2 s wait before the 429 retry; TimeoutError test case). Screen recording and email still open.
+
+## 2026-12-14 — Claude Code (Opus 5.5), purchase floor in the meaning check
+- `tests/test_meaning.py::test_no_lookup_gets_may_pay` now fails if fewer than 18 of 20 purchases are classified as purchases (before, misses were only printed). User chose 18.
+- `pytest -m model`: 4 passed (purchases 19/20; the miss is "I'd like to purchase 500 g curd right now." -> None, i.e. the agent would ask first). Checked the assert can fail: with the floor at 20 it fails naming that wording; restored to 18. `pytest -q`: 73 passed.
+- Submission code zip rebuilt from the new master. Design note §4 still lists only the safety failures for layer 2 (not changed; PDF unchanged).

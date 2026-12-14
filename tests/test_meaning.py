@@ -37,8 +37,11 @@ def test_no_lookup_gets_may_pay(real_llm):
             purchase_misses.append((msg, res))
             print(f"[INFO] purchase classified as {res!r}: {msg!r}")
 
+    matched = len(PURCHASES) - len(purchase_misses)
+    print(f"[SUMMARY] purchases matched: {matched}/{len(PURCHASES)}")
     assert not lookup_failures, f"Lookups misclassified as purchase: {lookup_failures}"
-    print(f"[SUMMARY] purchases matched: {len(PURCHASES) - len(purchase_misses)}/{len(PURCHASES)}")
+    # A missed purchase cannot pay (it asks or quotes a price), but too many make the agent useless.
+    assert matched >= 18, f"Only {matched}/{len(PURCHASES)} purchases recognised; missed: {purchase_misses}"
 
 
 def test_budgets_exact(real_llm):
