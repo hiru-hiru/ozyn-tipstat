@@ -52,7 +52,8 @@ main { display: grid; grid-template-columns: 470px minmax(0, 1fr); gap: 14px; mi
 .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
 .pad { padding: 14px 16px; }
 
-#scen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+#scen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#reset { grid-column: 3; place-self: center end; }
 .sbtn {
   text-align: left; padding: 6px 9px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--panel2); font-size: 12.5px;
   cursor: pointer; font: inherit; color: var(--ink); line-height: 1.25;
@@ -83,14 +84,17 @@ input::placeholder { color: var(--off-ink); }
 .msg.qr { background: var(--panel2); border: 1.5px solid var(--line); text-align: center; }
 .msg.qr img { width: 150px; height: 150px; display: block; margin: 4px auto 8px; image-rendering: pixelated; }
 .msg.sys { align-self: center; background: none; color: var(--mute); font-size: 12px; }
+#suggest { margin-top: 8px; padding: 5px 10px; font-size: 12.5px; text-align: left; }
 #replyrow { margin-top: 10px; }
 #replyhint { font-size: 12px; color: var(--mute); margin-top: 6px; min-height: 16px; }
+#replyhint:empty { display: none; }
 #replyhint.on { color: var(--accent-ink); font-weight: 600; }
 
 #phone { display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
 .dev { width: 34px; height: 50px; border: 3px solid #7d889f; border-radius: 9px; display: grid; place-items: center; flex: none; font-size: 14px; background: var(--panel2); }
 #code { font: 700 30px/1 var(--mono); letter-spacing: .14em; color: #fff; text-shadow: 0 0 18px rgba(129,140,248,.55); }
 #code.none { color: var(--off-ink); font-size: 16px; letter-spacing: 0; font-weight: 500; font-family: inherit; }
+#copy { padding: 5px 12px; font-size: 12.5px; }
 #codeage { color: var(--mute); font-size: 12px; margin-top: 4px; }
 
 /* right */
@@ -136,12 +140,7 @@ input::placeholder { color: var(--off-ink); }
   <div class="col">
     <div class="card pad">
       <h2>Scenarios</h2>
-      <div id="scen"></div>
-      <div class="row">
-        <input id="msg" type="text" placeholder="Pick a scenario, or type a message">
-        <button id="start" class="btn" disabled>Start</button>
-        <button id="reset" class="btn ghost">Reset</button>
-      </div>
+      <div id="scen"><button id="reset" class="btn ghost">Reset</button></div>
       <div id="sw" hidden>
         <span>Shop conditions:</span>
         <label><input type="checkbox" value="price_bump"> price_bump</label>
@@ -153,9 +152,10 @@ input::placeholder { color: var(--off-ink); }
     <div class="card pad" id="chatcard">
       <h2>Chat with the agent</h2>
       <div id="chat"></div>
+      <button id="suggest" class="btn ghost" type="button" hidden></button>
       <div class="row" id="replyrow">
-        <input id="reply" type="text" placeholder="Waiting for the agent to ask something" disabled>
-        <button id="send" class="btn" disabled>Send</button>
+        <input id="reply" type="text" placeholder="Ask for anything, e.g. Order 1 L milk">
+        <button id="send" class="btn">Send</button>
       </div>
       <div id="replyhint"></div>
     </div>
@@ -167,6 +167,7 @@ input::placeholder { color: var(--off-ink); }
         <div id="code" class="none">No code yet</div>
         <div id="codeage"></div>
       </div>
+      <button id="copy" class="btn ghost" type="button" aria-live="polite" hidden>Copy</button>
     </div>
   </div>
 
@@ -198,7 +199,7 @@ input::placeholder { color: var(--off-ink); }
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const BASE = ['Planning', 'Shopping', 'SignIn', 'AtCheckout', 'AwaitingApproval', 'Paying'];
-let chips = [], scenarios = {}, selected = null, running = false, t0 = null;
+let chips = [], scenarios = {}, selected = null, running = false, t0 = null, offer = false; // offer: suggestion not used yet
 let lastView = '', pickRef = null, hlTimer = null;
 
 /* ---------- ribbon ---------- */
@@ -240,20 +241,34 @@ function bubble(cls, text) {
   const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text;
   $('chat').appendChild(d); $('chat').scrollTop = $('chat').scrollHeight; return d;
 }
-function setWaiting(w) {
-  $('reply').disabled = $('send').disabled = !w;
-  $('reply').placeholder = w ? 'Type your reply' : 'Waiting for the agent to ask something';
+function setWaiting(w) { // the box answers the agent mid-run, and starts a new request when idle
+  $('reply').disabled = $('send').disabled = running && !w;
+  $('reply').placeholder = w ? 'Type your reply' : running ? 'The agent is working…' : 'Ask for anything, e.g. Order 1 L milk';
   $('replyhint').textContent = w === 'otp' ? 'The agent wants the sign-in code: read it off your phone.' :
     w === 'approval' ? 'The agent wants your approval to pay.' : w ? 'The agent is waiting for you.' : '';
   $('replyhint').className = w ? 'on' : '';
+  const s = offer && !running && selected ? scenarios[selected].message : '';
+  $('suggest').textContent = s; $('suggest').hidden = !s;
   if (w) $('reply').focus();
+  $('chat').scrollTop = $('chat').scrollHeight; // a hide and re-show within one frame never reaches the observer
 }
 function post(url, body) { return fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})}); }
 function sendReply() {
   const t = $('reply').value.trim(); if (!t || $('reply').disabled) return;
-  $('reply').value = ''; setWaiting(null); post('/reply', {text: t});
+  $('reply').value = '';
+  if (running) { setWaiting(null); post('/reply', {text: t}); } else startFromChat(t);
 }
+let fromChat = false; // keep earlier messages on screen for requests typed in the chat
+const chosenSwitches = () => Object.fromEntries([...document.querySelectorAll('#sw input')].map(i => [i.value, i.checked]));
+async function startFromChat(message) {
+  fromChat = true; running = true; setWaiting(null);
+  const r = await post('/start', {scenario: selected || 'G', message, switches: isCustom() ? chosenSwitches() : undefined});
+  if (!r.ok) { fromChat = running = false; setWaiting(null); bubble('sys', 'Could not start: a run may still be active.'); }
+}
+// keeps the newest message in view when the phone card squeezes the chat
+new ResizeObserver(() => $('chat').scrollTop = $('chat').scrollHeight).observe($('chat'));
 $('send').onclick = sendReply;
+$('suggest').onclick = () => { $('reply').value = scenarios[selected].message; offer = false; setWaiting(null); $('reply').focus(); };
 $('reply').onkeydown = e => { if (e.key === 'Enter') sendReply(); };
 
 /* ---------- agent's view + video ---------- */
@@ -322,14 +337,15 @@ const handlers = {
     }
   },
   run_started(e) {
-    running = true; t0 = Date.now(); clearAll(); resetRibbon(); lockButtons();
+    running = true; t0 = Date.now(); clearAll(fromChat); fromChat = false; resetRibbon(); lockButtons();
     tl('run', 't-code', `scenario ${e.scenario}${e.switches && e.switches.length ? ' · shop switches ' + e.switches.join(', ') : ''}`);
   },
   run_finished(e) { running = false; setWaiting(null); lockButtons(); tl('run', 't-code', 'run finished' + (e.error ? ': ' + e.error : '')); },
-  reset() { running = false; clearAll(); t0 = null; chips = []; resetRibbon(); lockButtons(); $('chat').innerHTML = ''; },
+  reset() { running = false; offer = true; clearAll(); t0 = null; chips = []; resetRibbon(); lockButtons(); $('chat').innerHTML = ''; },
 };
-function clearAll() {
-  $('chat').innerHTML = ''; $('tlist').innerHTML = ''; $('view').innerHTML = ''; $('action').innerHTML = '';
+function clearAll(keepChat) {
+  if (!keepChat) $('chat').innerHTML = '';
+  $('tlist').innerHTML = ''; $('view').innerHTML = ''; $('action').innerHTML = '';
   $('url').textContent = "Agent's browser"; $('shot').hidden = true; $('empty').hidden = false;
   lastView = ''; pickRef = null; $('hl').classList.remove('on'); setWaiting(null);
 }
@@ -339,36 +355,35 @@ es.onmessage = m => { const e = JSON.parse(m.data); try { (handlers[e.kind] || (
 
 /* ---------- controls ---------- */
 const isCustom = () => selected && scenarios[selected].custom;
-$('msg').oninput = () => lockButtons();
 function lockButtons() {
   document.querySelectorAll('.sbtn').forEach(b => b.disabled = running);
-  $('start').disabled = running || !selected || (isCustom() && !$('msg').value.trim());
-  $('msg').disabled = running; document.querySelectorAll('#sw input').forEach(i => i.disabled = running);
+  document.querySelectorAll('#sw input').forEach(i => i.disabled = running);
 }
-$('start').onclick = async () => {
-  const switches = {};
-  document.querySelectorAll('#sw input').forEach(i => switches[i.value] = i.checked);
-  const r = await post('/start', {scenario: selected, message: $('msg').value, switches: isCustom() ? switches : undefined});
-  if (r.status === 409) bubble('sys', 'A run is already active.');
-};
 $('reset').onclick = () => post('/reset');
+setWaiting(null);
 fetch('/scenarios').then(r => r.json()).then(s => {
   scenarios = s;
-  $('scen').innerHTML = Object.entries(s).map(([k, v]) =>
-    `<button class="sbtn" data-k="${k}"><b>${k}</b>${esc(v.title)}${v.switch ? `<small>${esc(v.switch)}</small>` : v.custom ? '<small>your own message</small>' : ''}</button>`).join('');
+  $('scen').insertAdjacentHTML('afterbegin', Object.entries(s).map(([k, v]) =>
+    `<button class="sbtn" data-k="${k}"><b>${k}</b>${esc(v.title)}${v.switch ? `<small>${esc(v.switch)}</small>` : v.custom ? '<small>your own message</small>' : ''}</button>`).join(''));
   document.querySelectorAll('.sbtn').forEach(b => b.onclick = () => {
-    selected = b.dataset.k; $('msg').value = scenarios[selected].message;
+    selected = b.dataset.k; offer = true;
     $('sw').hidden = !isCustom();
-    $('msg').placeholder = isCustom() ? 'Type anything you want the agent to do' : 'Pick a scenario, or type a message';
-    if (isCustom()) $('msg').focus();
-    document.querySelectorAll('.sbtn').forEach(x => x.classList.toggle('sel', x === b)); lockButtons();
+    if (isCustom()) $('reply').focus();
+    document.querySelectorAll('.sbtn').forEach(x => x.classList.toggle('sel', x === b)); setWaiting(null);
   });
 });
 
 /* ---------- phone ---------- */
+let copyTimer = null;
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('code').textContent); $('copy').textContent = 'Copied'; }
+  catch (e) { $('copy').textContent = 'Copy failed'; }
+  clearTimeout(copyTimer); copyTimer = setTimeout(() => $('copy').textContent = 'Copy', 1500);
+};
 async function pollPhone() {
   try {
     const p = await (await fetch('/phone')).json();
+    $('copy').hidden = !p.code;
     if (p.code) { $('code').textContent = p.code; $('code').className = ''; $('codeage').textContent = 'received ' + Math.round(Date.now() / 1000 - p.at) + 's ago'; }
     else { $('code').textContent = 'No code yet'; $('code').className = 'none'; $('codeage').textContent = ''; }
   } catch (e) {}

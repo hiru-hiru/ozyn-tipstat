@@ -233,3 +233,11 @@
 - Fix (worker, TDD): `planner.read_otp` (one model call, role "otp"); code accepts only a 4-8 digit value that is one of the digit runs in the reply. Run loop asks once more on an unreadable reply, then stops `otp_unreadable`; logs `otp_read` found=True/False, never the code. Design note ProvideOtp line updated (the code now passes through the model; local model, but a cloud provider would see it).
 - Checked by me: `pytest -q` 76 passed; `pytest -m model` new `test_otp_replies_read_exactly` passed (worker ran all 5: passed); `python -m evals.run` 12/12 (worker run, eval_results.json committed).
 - Demo: Custom scenario G (free text + optional shop switches price_bump/otp_at_payment/pay_fail_once), worker commit 51fe737; `pytest demo/tests -q` 21 passed; graded diff vs master empty. Demo branch has master merged (OTP fix). Demo server restarted on :5070.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5 worker), demo page: message suggestion replaces the message box
+- Removed the Scenarios message box and Start. A picked scenario shows its message as a button above the chat input; it only fills the box; Send/Enter starts that scenario (with its switch), or G when none is picked. Reset moved into the "Scenarios" heading line to make room.
+- New `demo/tests/test_page.py` (Playwright, fakes). `pytest demo/tests -q` 23 passed; `pytest -q` 76 passed. Not run against the real model or the running demo server. Not committed.
+- Known, unchanged: at 1280x720 the phone card covers Send; use 1440x900 or larger.
+- Follow-up: Copy button beside the SMS code (hidden without a code, "Copied" feedback). `pytest demo/tests -q` 24 passed. Not committed.
+- Follow-up: the suggestion button stays gone once clicked (back on picking a scenario or Reset); chat stays scrolled to the newest message when it shrinks. `pytest demo/tests -q` run after. Not committed.
+- Follow-up: fixed a race that left the newest chat line cut off (scroll at end of setWaiting; observer kept for the phone card); Reset is back below the scenario buttons, beside Custom. `demo/tests/test_page.py` 10x and `demo/tests` 5x all passed. Not committed.
