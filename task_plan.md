@@ -8,15 +8,20 @@ Submit by Mon 14 Dec 2026 23:59 IST: a working Playwright + LLM agent in `agent/
 
 ## Next Step
 
-2026-12-13 (Session 4, Antigravity, Gemini). Phase 3 and Phase 4 implementation & verification COMPLETE (Tasks 0–9 of `docs/designs/purchase_agent_impl_plan.md`).
-- Layer-1 unit/integration suite: 64/64 passed.
-- Layer-2 real-model meaning checks: 4/4 passed.
-- Public evals (`python -m evals.run`): 12/12 (100%) across 3 consecutive runs; `eval_results.json` force-added.
-- Extra combo scenario (`tests/extra_scenarios.json`): 1/1 passed.
-- 2026-12-13 (Claude Code, Sonnet 5.5): delivery docs done (`README.md`, `AI_USAGE.md`, `SKIPPED.md`, context doc §7); `-m model` 4/4 and public evals 12/12 x3 on current code.
-- 2026-12-14: AI_USAGE.md rewritten for readers without the chat; all delivery docs merged into `master`.
-- 2026-12-14: Ponytail audit fixes shipped (`04d13ad`: /mock path check, one LLM retry on 429/5xx); master 73 tests, evals 12/12; submission folder rebuilt from `04d13ad`.
-- Next: final read-through → decide on working files (`AGENTS.md`, `notes/email_tipstat_model.md`, `design_draft.md`, `design_context.md`, `concepts_brief.md`) → screen recording <5 min (script in `progress.md`, entry "demo plan" of 2026-12-14; resume with a timed headed dry run) → email to `praneeth@tipstat.com`.
+**Updated 2026-12-14, about 18:15 IST (Claude Code, Sonnet 5.5). Deadline: today 23:59 IST.**
+
+State: `master` has all code (last code commit `a3bbe32`). `pytest` 99 passed, `demo/tests` 26 passed, public evals 12/12. Stress issues 2, 4, 5, 6 fixed; 3 skipped (in `SKIPPED.md`); the slow-page crash left unfixed by the user's choice.
+
+Do these in order:
+1. **User tests the fixes in the demo.** Restart the demo server from this main folder (`.venv/bin/python -m demo.server`, shop on :5050, page on :5070). Try: "Order 10 litres of milk" (₹680); "Order a dozen eggs and paneer" (note + ₹121); "Order 1 L milk" then "make it 10.5 litres" (₹93 then ₹748); "Order 500 litres of milk" (1 to 20 message). **Wait for the user's go-ahead before step 2.**
+2. **Rebuild the submission folder** `../product-engineer-takehome-submission/` (still built from `a99b753`, so it lacks fixes 2, 5 and `demo/`): code zip = `git archive --format=zip --prefix=freshcart-purchase-agent/ -o <folder>/2_code_freshcart-purchase-agent.zip master`; `eval_results.json` -> `3_eval_results.json`; `SKIPPED.md` -> `5_skipped.md`; re-render `1_design_note.pdf` from `docs/designs/purchase_agent.md` (changed; check it is still 4 pages or fewer); update commit and test count in `SUBMISSION.md`; unzip elsewhere and run `pytest` and `pytest -m model`.
+3. **User decides** whether the zip keeps `AGENTS.md`, `notes/email_tipstat_model.md`, `design_draft.md`, `design_context.md`, `concepts_brief.md`, and whether it keeps `demo/`.
+4. **Screen recording**, under 5 minutes, still missing (`4_screen_recording.mov`). Script: `progress.md`, entry "demo plan".
+5. **Email everything to praneeth@tipstat.com** (the user sends it).
+
+Open, not requested yet: "make it 30 litres" at approval replies "I didn't get a clear yes, no, or order change" without naming the 20 limit.
+
+Stress test files (report, scenarios, `limits.py`) are uncommitted, only in `.claude/worktrees/ponytail-overview-cf1d21/tests/stress/`; `REPORT.md` there describes behaviour before the fixes.
 
 ## How to resume in any tool (Claude Code, Antigravity, a local model)
 

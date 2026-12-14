@@ -291,3 +291,7 @@
 - TDD. `pytest -q` 99 passed. Real runs: eggs+paneer yes/no, paneer+milk then "add a bread", paneer+butter, out_of_stock_one_of_two and _only_item: all as expected. `python -m evals.run` 12/12 (eval_results.json rewritten). Model calls about 1.5x slower than this afternoon (same step counts).
 - Known: an item that goes out of stock exactly at Pay is still re-added and paid under the first approval if the shop allows it (unchanged).
 - Committed and merged into `master`. Not done: design note PDF and submission zip not rebuilt (waiting for the user to try the demo). `demo/tests` and `pytest -m model` not re-run (no planner change).
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), handoff to Antigravity (usage running out)
+- Merged `a3bbe32` into `master`; `pytest` 99 passed and `demo/tests` 26 passed there. Submission folder NOT rebuilt since `a99b753`.
+- Waiting on the user: to try the fixes in the demo, then say whether to rebuild. Full to-do list: `task_plan.md`, `## Next Step`.
