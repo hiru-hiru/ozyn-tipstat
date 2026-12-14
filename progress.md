@@ -268,7 +268,19 @@
 - Branch rebased onto `master` 1092499 first.
 - Issue 4: `run_loop._why` names the failing part (model down, quantity limit 1-20, unreadable request, shop page); the raw error stays in the run log. Issue 6: `shop.payment_seen` reloads the order page after the QR is sent; the final message says "Payment received" only if the shop shows `paid`. Outcome stays `paid` either way; new log event `payment_status`.
 - TDD: 6 new tests failed first. `pytest -q`: 95 passed. `python -m evals.run`: 12/12 (eval_results.json rewritten). Re-ran 8 affected stress cases: messages as intended.
-- Committed and merged into `master`. Not done: submission zip not rebuilt; `tests/stress/` left uncommitted. `tests/stress/REPORT.md` notes that 4 and 6 are fixed.
+- Committed and merged into `master`. Not done: `tests/stress/` left uncommitted. `tests/stress/REPORT.md` notes that 4 and 6 are fixed.
+- Submission folder rebuilt from `a99b753`: code zip and `3_eval_results.json` (12/12), `SUBMISSION.md` (commit, 95 tests). Unzipped export: `pytest -q` 95 passed, `pytest -m model` 7 passed (purchases 19/20). Design note PDF, `5_skipped.md`, `6_ai_usage_report.md` unchanged (sources unchanged). Screen recording still missing.
 
 ## 2026-12-14 — Claude Code (Sonnet 5.5), demo page merged into master
 - Merged `claude/senior-dev-consultation-review-01bf7c` (f519958): `demo/` now lives in the main folder. `pytest -q` 95 passed, `pytest demo/tests` 26 passed (copy on port 5087; 5097 was in use). Submission zip still from a99b753, without `demo/`.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), full run on master; issue 3 skipped
+- Clean copy of `master` 8a5b129: `pytest` 95 passed; `demo/tests` 26 passed; `pytest -m model` 7 passed (purchases 19/20); `python -m evals.run` 12/12.
+- Stress issue 3 (sign-in button text): user chose not to fix it; added to `SKIPPED.md` (on branch, uncommitted). Its test was dropped.
+- Next: fix issues one at a time (2, then 5); their tests are written in `tests/test_run_loop.py`, uncommitted and failing until fixed.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), stress issue 2 fixed (large quantities)
+- Cause: one model decision per "Add to cart"; in the failed 10 L run it clicked Add 4 times and opened the cart 10 times until the step cap.
+- Fix: `click` takes `times` (1-20); code re-reads the page between clicks and repeats only on the same button, never Pay. One prompt line and one clause in the design note.
+- TDD: new test failed first. `pytest -q` 96 passed. Real runs: 10 L milk 10.5 s (was 87 s, stopped), 15 breads 12.4 s, both one click with `times`. `python -m evals.run` 12/12 (eval_results.json rewritten).
+- Committed and merged into `master`. Not done: design note PDF and submission zip not rebuilt. Issue 5 tests parked outside the repo.

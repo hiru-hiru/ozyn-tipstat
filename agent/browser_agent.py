@@ -36,7 +36,12 @@ from agent.page_text import fingerprint, observe, ref_locator
 from agent.run_log import RunLog
 
 _BASE_TOOLS = [
-    tool("click", "Click an element by its [ref] number.", {"ref": {"type": "integer"}}, ["ref"]),
+    tool(
+        "click",
+        "Click an element by its [ref] number. Set times to repeat the same click, e.g. to add several of an item.",
+        {"ref": {"type": "integer"}, "times": {"type": "integer"}},
+        ["ref"],
+    ),
     tool(
         "type",
         "Type text into an input element by its [ref] number (does not press Enter).",
@@ -80,7 +85,8 @@ _BROWSER_SYS_PURCHASE = (
     "- Brief quantities are already in shop pack/unit counts (e.g. '2x eggs' means 2 packs of the shop's egg pack). "
     "Only call ask_user if the item query itself asks for an incompatible sub-unit or size "
     "(e.g. 'half a dozen' or '250 g' when only 'pack of 12' or '500 g' is sold) — do not guess or round in that case.\n"
-    "- To increase quantity, click 'Add to cart' multiple times. To reduce or remove an item, "
+    "- To add more than one of an item, click its 'Add to cart' button once with times set to how many "
+    "you still need. To reduce or remove an item, "
     "goto('/cart'), click Remove, then re-add the needed quantity.\n"
     "- Once the cart matches all requested items and quantities, open /checkout and call ready_to_pay(). "
     "On /checkout, NEVER click 'Send OTP' or fill an OTP field yourself — call ready_to_pay() directly."
@@ -93,6 +99,11 @@ _BROWSER_SYS_LOOKUP = (
     "- If search shows 'No products match.', call finish(kind='not_sold', message=...).\n"
     "- Once you have the answer, call finish(kind='answered', message=...) with exact prices."
 )
+
+
+def _element(view, ref: int) -> str:
+    """The page-view line that describes element [ref], or '' if it is not on the page."""
+    return next((ln for ln in view.text.splitlines() if ln.startswith(f"[{ref}] ")), "")
 
 
 class BrowserAgent:
@@ -339,12 +350,22 @@ class BrowserAgent:
                 if loc.count() == 0:
                     self._record_action("click", args, f"No element [{ref}] on this page.")
                     continue
+                times = args.get("times")
+                times = max(1, min(times, 20)) if type(times) is int else 1
+                done = 0
                 try:
-                    loc.first.click(timeout=5000)
-                    self.page.wait_for_load_state("load")
-                    self._record_action("click", args, "ok")
+                    target = _element(view, ref)
+                    while done < times:
+                        if done:  # the page reloaded: tag it again and repeat only on the same button
+                            now = observe(self.page, self.req.shop_url)
+                            if now.path != view.path or now.pay_ref == ref or _element(now, ref) != target:
+                                break
+                        loc.first.click(timeout=5000)
+                        self.page.wait_for_load_state("load")
+                        done += 1
+                    self._record_action("click", args, "ok" if times == 1 else f"ok, clicked {done} times")
                 except Exception as exc:
-                    self._record_action("click", args, f"Click failed: {str(exc)[:120]}")
+                    self._record_action("click", args, f"Click failed after {done}: {str(exc)[:120]}")
                 continue
 
             if name == "type":

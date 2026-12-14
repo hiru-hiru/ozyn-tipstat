@@ -410,3 +410,29 @@ def test_unscanned_qr_is_not_reported_as_paid(shop, tmp_path):
     res = run_task("Get a dozen eggs", user, shop, _eggs_llm(otp=reads_code), log_dir=str(tmp_path))
     assert res.finished.outcome == "paid"
     assert "don't see the payment" in user.messages[-1] and "received" not in user.messages[-1]
+
+
+def _brief(*items):
+    return [ToolCall("write_brief", {"items": [{"query": q, "quantity": n} for q, n in items], "question": None, "budget": None})]
+
+
+def test_one_click_can_add_many(shop, tmp_path):
+    steps = [
+        ToolCall("goto", {"path": "/?q=milk"}),
+        ToolCall("click", {"ref": 6, "times": 10}),
+        ToolCall("goto", {"path": "/checkout"}),
+        ToolCall("ready_to_pay", {}),
+    ]
+    llm = FakeLLM(
+        {
+            **_goods_purchase(),
+            "brief": _brief(("milk", 10)),
+            "browser": steps,
+            "otp": reads_code,
+            **_cart_ok(),
+            "reply": [_intent("approve")],
+        }
+    )
+    user = fake_user(shop, approval_replies=["yes"])
+    run_task("Order 10 litres of milk", user, shop, llm, log_dir=str(tmp_path))
+    assert user.approval_amounts == [680]
