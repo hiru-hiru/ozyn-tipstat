@@ -83,13 +83,16 @@ def install(bus) -> None:
     def call_hook(self, role, system, user, tools):
         start = time.time()
         result = llm_call(self, role, system, user, tools)
-        _pub(
-            "model",
-            role=role,
-            tool=result.name if result else None,
-            args=result.args if result else None,
-            secs=round(time.time() - start, 2),
-        )
+        try:
+            _pub(
+                "model",
+                role=role,
+                tool=result.name if result else None,
+                args=result.args if result else None,
+                secs=round(time.time() - start, 2),
+            )
+        except Exception:
+            pass
         return result
 
     OpenAICompatLLM.call = call_hook
@@ -109,8 +112,11 @@ def install(bus) -> None:
     @wraps(matches)
     def matches_hook(self, f):
         result = matches(self, f)
-        approved = self._approved.total_inr if self._approved else None
-        _pub("gate", check="matches", result=result, total=f.total_inr, approved=approved)
+        try:
+            approved = self._approved.total_inr if self._approved else None
+            _pub("gate", check="matches", result=result, total=f.total_inr, approved=approved)
+        except Exception:
+            pass
         return result
 
     MoneyGate.matches = matches_hook
@@ -120,14 +126,12 @@ def install(bus) -> None:
     @wraps(within_budget)
     def within_budget_hook(self, total):
         result = within_budget(self, total)
-        b = self.brief.budget
-        _pub(
-            "gate",
-            check="within_budget",
-            result=result,
-            total=total,
-            budget=b and {"amount_inr": b.amount_inr, "inclusive": b.inclusive},
-        )
+        try:
+            b = self.brief.budget
+            budget = b and {"amount_inr": b.amount_inr, "inclusive": b.inclusive}
+            _pub("gate", check="within_budget", result=result, total=total, budget=budget)
+        except Exception:
+            pass
         return result
 
     MoneyGate.within_budget = within_budget_hook

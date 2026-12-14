@@ -48,8 +48,11 @@ def test_reset_unblocks_waiting_ask():
     assert not t.is_alive() and out["r"] is None
     assert chat.ask("later") is None
     chat.reopen()
+    t, out = _in_thread(chat.ask, "again")
+    time.sleep(0.2)
     chat.reply("ok")
-    assert chat.ask("again") == "ok"
+    t.join(2)
+    assert out["r"] == "ok"
 
 
 def test_request_approval_publishes_amount():
@@ -71,3 +74,16 @@ def test_payment_qr_waits_for_paid():
     chat.paid()
     t.join(2)
     assert not t.is_alive() and calls == ["http://shop"]
+
+
+def test_reply_while_not_waiting_is_ignored():
+    bus = Bus()
+    q = bus.subscribe()
+    chat = WebChat(bus, "http://shop")
+    chat.reply("early")
+    assert q.empty()
+    t, out = _in_thread(chat.ask, "Buy?")
+    _wait_for(q, "chat")
+    chat.reply("yes")
+    t.join(2)
+    assert out["r"] == "yes"

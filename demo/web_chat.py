@@ -29,18 +29,22 @@ class WebChat:
         self._replies: queue.Queue = queue.Queue()
         self._paid = threading.Event()
         self._cancelled = False
+        self._waiting = False
 
     def _say(self, role: str, text: str, waiting=None) -> None:
+        self._waiting = self._waiting or bool(waiting)
         self.bus.publish("chat", role=role, text=text, waiting=waiting)
 
     def _wait(self):
-        if self._cancelled:
-            return None
         try:
+            if self._cancelled:
+                return None
             r = self._replies.get(timeout=self.timeout)
+            return None if r is _CANCEL else r
         except queue.Empty:
             return None
-        return None if r is _CANCEL else r
+        finally:
+            self._waiting = False
 
     def say(self, text: str) -> None:
         self._say("agent", text)
@@ -64,6 +68,8 @@ class WebChat:
             self._scan(self.shop_url)
 
     def reply(self, text: str) -> None:
+        if not self._waiting:  # a reply nobody asked for must not answer the next question
+            return
         self._say("user", text)
         self._replies.put(text)
 
@@ -79,3 +85,4 @@ class WebChat:
         self._cancelled = False
         self._replies = queue.Queue()
         self._paid.clear()
+        self._waiting = False

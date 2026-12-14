@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FreshCart purchase agent: live demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg: #f4f5f8; --card: #fff; --line: #e4e7ee; --ink: #1c2230; --mute: #6b7488;
+  --accent: #4f46e5; --accent-soft: #eef0ff; --green: #15803d; --green-soft: #e3f6ea;
+  --amber: #b45309; --amber-soft: #fdf1dc; --red: #b91c1c; --red-soft: #fde8e8;
+  --blue: #1d4ed8; --blue-soft: #e4edff;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink); background: var(--bg);
+  display: grid; grid-template-rows: auto minmax(0, 1fr) 176px; gap: 14px; padding: 14px 18px 16px;
+}
+h2 { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--mute); margin: 0 0 8px; font-weight: 650; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 1px 2px rgba(20,30,60,.04); }
+
+/* ribbon */
+#ribbon { display: flex; align-items: center; padding: 14px 18px; overflow-x: auto; gap: 0; }
+.brand { font-weight: 700; font-size: 15px; margin-right: 22px; white-space: nowrap; }
+.brand small { display: block; font-weight: 500; font-size: 11px; color: var(--mute); }
+.chip { display: flex; align-items: center; flex: none; }
+.chip + .chip::before { content: ""; width: 22px; height: 2px; background: var(--line); margin: 0 4px; }
+.chip.done + .chip::before, .chip.cur + .chip::before { background: var(--accent); }
+.chip span {
+  padding: 6px 13px; border-radius: 999px; border: 1.5px solid var(--line); background: #fafbfc;
+  color: #9aa3b5; font-weight: 600; white-space: nowrap; transition: all .25s;
+}
+.chip.done span { color: var(--accent); background: var(--accent-soft); border-color: #c7caf7; }
+.chip.cur span { color: #fff; background: var(--accent); border-color: var(--accent); animation: pulse 1.4s infinite; }
+.chip.branch span { color: var(--amber); background: var(--amber-soft); border-color: #f0cf9a; }
+.chip.branch.cur span { color: #fff; background: var(--amber); border-color: var(--amber); }
+.chip.ok span { color: #fff; background: var(--green); border-color: var(--green); animation: none; }
+.chip.bad span { color: #fff; background: var(--red); border-color: var(--red); animation: none; }
+.chip.info span { color: #fff; background: var(--blue); border-color: var(--blue); animation: none; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(79,70,229,.45); } 70% { box-shadow: 0 0 0 9px rgba(79,70,229,0); } 100% { box-shadow: 0 0 0 0 rgba(79,70,229,0); } }
+
+/* main */
+main { display: grid; grid-template-columns: 470px minmax(0, 1fr); gap: 14px; min-height: 0; }
+.col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.pad { padding: 14px 16px; }
+
+#scen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.sbtn {
+  text-align: left; padding: 6px 9px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-size: 12.5px;
+  cursor: pointer; font: inherit; color: var(--ink); line-height: 1.25;
+}
+.sbtn b { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 5px; background: var(--accent-soft); color: var(--accent); font-size: 11px; margin-right: 6px; }
+.sbtn small { display: block; color: var(--mute); font-size: 11px; margin-top: 2px; font-family: var(--mono); }
+.sbtn:hover:not(:disabled) { border-color: var(--accent); }
+.sbtn.sel { border-color: var(--accent); background: var(--accent-soft); }
+.sbtn:disabled { opacity: .5; cursor: default; }
+.row { display: flex; gap: 8px; }
+input[type=text] { flex: 1; font: inherit; padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--line); outline: none; min-width: 0; background: #fff; color: var(--ink); }
+input[type=text]:focus { border-color: var(--accent); }
+input:disabled { background: #f1f2f6; }
+.btn { font: inherit; font-weight: 650; border: 0; border-radius: 10px; padding: 9px 16px; cursor: pointer; background: var(--accent); color: #fff; }
+.btn:disabled { background: #c9ccd8; cursor: default; }
+.btn.ghost { background: #fff; color: var(--mute); border: 1.5px solid var(--line); }
+
+#chatcard { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+#chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+.msg { max-width: 88%; padding: 8px 12px; border-radius: 14px; white-space: pre-wrap; word-break: break-word; }
+.msg.agent { align-self: flex-start; background: #f0f2f7; border-bottom-left-radius: 4px; }
+.msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+.msg.qr { background: #fff; border: 1.5px solid var(--line); text-align: center; }
+.msg.qr img { width: 150px; height: 150px; display: block; margin: 4px auto 8px; image-rendering: pixelated; }
+.msg.sys { align-self: center; background: none; color: var(--mute); font-size: 12px; }
+#replyrow { margin-top: 10px; }
+#replyhint { font-size: 12px; color: var(--mute); margin-top: 6px; min-height: 16px; }
+#replyhint.on { color: var(--accent); font-weight: 600; }
+
+#phone { display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
+.dev { width: 34px; height: 50px; border: 3px solid #2a3144; border-radius: 9px; display: grid; place-items: center; flex: none; font-size: 14px; background: #f7f8fb; }
+#code { font: 700 30px/1 var(--mono); letter-spacing: .14em; color: var(--ink); }
+#code.none { color: #b7bdcc; font-size: 16px; letter-spacing: 0; font-weight: 500; font-family: inherit; }
+#codeage { color: var(--mute); font-size: 12px; margin-top: 4px; }
+
+/* right */
+#right { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; min-height: 0; }
+.win { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: #eceef4; border-bottom: 1px solid var(--line); }
+.dots { display: flex; gap: 5px; } .dots i { width: 10px; height: 10px; border-radius: 50%; background: #cdd1dc; display: block; }
+#url { flex: 1; background: #fff; border-radius: 8px; padding: 3px 10px; font: 12px var(--mono); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--line); }
+#stagewrap { padding: 12px; background: #dfe3ec; flex: 1; min-height: 0; display: flex; align-items: flex-start; }
+#stage { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 10px rgba(20,30,60,.12); }
+#shot { width: 100%; height: 100%; display: block; object-fit: contain; }
+#empty { position: absolute; inset: 0; display: grid; place-items: center; color: #aab1c3; text-align: center; }
+#hl { position: absolute; border: 3px solid #ef4444; border-radius: 6px; background: rgba(239,68,68,.12); pointer-events: none; opacity: 0; transition: opacity .35s; box-shadow: 0 0 0 4px rgba(239,68,68,.18); }
+#hl.on { opacity: 1; }
+
+#viewcard { display: flex; flex-direction: column; min-height: 0; }
+#action { min-height: 30px; margin-bottom: 8px; }
+.achip { display: inline-block; font: 600 13px var(--mono); background: #1c2230; color: #fff; padding: 5px 11px; border-radius: 8px; }
+#view { flex: 1; overflow: auto; margin: 0; font: 12px/1.55 var(--mono); background: #f8f9fc; border: 1px solid var(--line); border-radius: 10px; padding: 8px 0; white-space: pre-wrap; word-break: break-word; }
+#view div { padding: 0 12px; }
+#view div.pick { background: #fff3a8; border-left: 3px solid #e0a800; padding-left: 9px; font-weight: 700; }
+
+/* timeline */
+#tl { display: flex; flex-direction: column; min-height: 0; padding: 12px 16px; }
+#tlist { flex: 1; overflow-y: auto; font-size: 13px; }
+.ev { display: grid; grid-template-columns: 52px 78px 1fr; gap: 10px; padding: 3px 0; border-bottom: 1px dashed #eef0f5; align-items: baseline; }
+.ev time { color: #9aa3b5; font: 11px var(--mono); }
+.tag { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 1px 7px; border-radius: 6px; text-align: center; }
+.t-model { background: var(--accent-soft); color: var(--accent); }
+.t-action { background: #eef1f6; color: #475069; }
+.t-code { background: var(--blue-soft); color: var(--blue); }
+.t-gate-ok { background: var(--green-soft); color: var(--green); }
+.t-gate-bad { background: var(--red-soft); color: var(--red); }
+.t-ask { background: var(--amber-soft); color: var(--amber); }
+.ev .txt { font-family: var(--mono); font-size: 12.5px; }
+</style>
+</head>
+<body>
+
+<div id="ribbon" class="card"></div>
+
+<main>
+  <div class="col">
+    <div class="card pad">
+      <h2>Scenarios</h2>
+      <div id="scen"></div>
+      <div class="row">
+        <input id="msg" type="text" placeholder="Pick a scenario, or type a message">
+        <button id="start" class="btn" disabled>Start</button>
+        <button id="reset" class="btn ghost">Reset</button>
+      </div>
+    </div>
+
+    <div class="card pad" id="chatcard">
+      <h2>Chat with the agent</h2>
+      <div id="chat"></div>
+      <div class="row" id="replyrow">
+        <input id="reply" type="text" placeholder="Waiting for the agent to ask something" disabled>
+        <button id="send" class="btn" disabled>Send</button>
+      </div>
+      <div id="replyhint"></div>
+    </div>
+
+    <div class="card pad" id="phone">
+      <div class="dev">&#9993;</div>
+      <div>
+        <h2 style="margin-bottom:4px">Your phone &middot; SMS</h2>
+        <div id="code" class="none">No code yet</div>
+        <div id="codeage"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="right">
+    <div class="card win">
+      <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div id="url">Agent's browser</div></div>
+      <div id="stagewrap">
+        <div id="stage">
+          <img id="shot" alt="" hidden>
+          <div id="empty">The agent's browser appears here<br>once a run starts</div>
+          <div id="hl"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card pad" id="viewcard">
+      <h2>What the agent sees</h2>
+      <div id="action"></div>
+      <pre id="view"></pre>
+    </div>
+  </div>
+</main>
+
+<section class="card" id="tl">
+  <h2>Timeline: model calls, code decisions, browser actions, money gate</h2>
+  <div id="tlist"></div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const BASE = ['Planning', 'Shopping', 'SignIn', 'AtCheckout', 'AwaitingApproval', 'Paying'];
+let chips = [], scenarios = {}, selected = null, running = false, t0 = null;
+let lastView = '', pickRef = null, hlTimer = null;
+
+/* ---------- ribbon ---------- */
+function resetRibbon() {
+  chips = BASE.map(l => ({label: l, cls: 'todo'}));
+  chips[0].cls = 'cur';
+  drawRibbon();
+}
+function drawRibbon() {
+  $('ribbon').innerHTML = '<div class="brand">FreshCart agent<small>live run</small></div>' +
+    chips.map(c => `<div class="chip ${c.cls}"><span>${esc(c.label)}</span></div>`).join('');
+  const cur = $('ribbon').querySelector('.cur'); if (cur) cur.scrollIntoView({inline: 'center', block: 'nearest'});
+}
+function advance(label, cls) { // retire the current chip, then light a base chip or append a new one
+  chips.forEach(c => { if (c.cls.includes('cur')) c.cls = c.branch ? 'branch' : 'done'; });
+  const base = !cls && chips.find(c => c.label === label && c.cls === 'todo');
+  if (base) base.cls = 'cur';
+  else chips.push({label, cls: cls || 'cur', branch: !cls || cls === 'branch cur'});
+}
+function ribbonState(to) {
+  const seen = chips.some(c => c.label === to && c.cls !== 'todo');
+  if (['Paid'].includes(to)) return advance(to, 'ok');
+  if (['Stopped', 'Unknown'].includes(to)) return advance(to, 'bad');
+  if (['Answered'].includes(to)) return advance(to, 'info');
+  if (seen) return advance(to + ' again' + (to === 'AtCheckout' ? ' · price changed' : ''), 'branch cur');
+  if (!BASE.includes(to)) return advance(to, 'branch cur');
+  advance(to);
+}
+
+/* ---------- timeline ---------- */
+function tl(tag, cls, text) {
+  const s = t0 ? ((Date.now() - t0) / 1000).toFixed(1) : '0.0';
+  const d = document.createElement('div'); d.className = 'ev';
+  d.innerHTML = `<time>${s}s</time><span class="tag ${cls}">${esc(tag)}</span><span class="txt">${esc(text)}</span>`;
+  const l = $('tlist'); l.appendChild(d); l.scrollTop = l.scrollHeight;
+}
+const argText = a => a ? Object.values(a).map(v => typeof v === 'string' ? JSON.stringify(v) : v).join(' ') : '';
+
+/* ---------- chat ---------- */
+function bubble(cls, text) {
+  const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text;
+  $('chat').appendChild(d); $('chat').scrollTop = $('chat').scrollHeight; return d;
+}
+function setWaiting(w) {
+  $('reply').disabled = $('send').disabled = !w;
+  $('reply').placeholder = w ? 'Type your reply' : 'Waiting for the agent to ask something';
+  $('replyhint').textContent = w === 'otp' ? 'The agent wants the sign-in code: read it off your phone.' :
+    w === 'approval' ? 'The agent wants your approval to pay.' : w ? 'The agent is waiting for you.' : '';
+  $('replyhint').className = w ? 'on' : '';
+  if (w) $('reply').focus();
+}
+function post(url, body) { return fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})}); }
+function sendReply() {
+  const t = $('reply').value.trim(); if (!t || $('reply').disabled) return;
+  $('reply').value = ''; setWaiting(null); post('/reply', {text: t});
+}
+$('send').onclick = sendReply;
+$('reply').onkeydown = e => { if (e.key === 'Enter') sendReply(); };
+
+/* ---------- agent's view + video ---------- */
+function drawView() {
+  const lines = lastView.split('\n');
+  $('view').innerHTML = lines.map(l => {
+    const pick = pickRef != null && l.startsWith(`[${pickRef}]`);
+    return `<div class="${pick ? 'pick' : ''}">${esc(l) || '&nbsp;'}</div>`;
+  }).join('');
+  const p = $('view').querySelector('.pick'); if (p) p.scrollIntoView({block: 'nearest'});
+}
+function highlight(box) {
+  if (!box) return;
+  const k = $('stage').clientWidth / 1024, h = $('hl');
+  Object.assign(h.style, {left: box.x * k + 'px', top: box.y * k + 'px', width: box.width * k + 'px', height: box.height * k + 'px'});
+  h.classList.add('on'); clearTimeout(hlTimer); hlTimer = setTimeout(() => h.classList.remove('on'), 1500);
+}
+
+/* ---------- events ---------- */
+const handlers = {
+  chat(e) {
+    bubble(e.role, e.text);
+    setWaiting(e.role === 'agent' ? e.waiting : null);
+  },
+  approval(e) { tl('ask', 't-ask', `approval asked for ₹${e.amount}`); },
+  qr(e) {
+    const d = bubble('qr', `Scan to pay ₹${e.amount}`);
+    d.innerHTML = `<div>Scan to pay ₹${esc(e.amount)}</div><img alt="UPI QR" src="data:image/png;base64,${e.png_b64}">`;
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = "I've paid";
+    b.onclick = () => { b.disabled = true; post('/paid'); tl('user', 't-ask', `QR scanned, ₹${e.amount} paid`); };
+    d.appendChild(b); $('chat').scrollTop = $('chat').scrollHeight;
+  },
+  frame(e) {
+    $('shot').src = 'data:image/jpeg;base64,' + e.data; $('shot').hidden = false; $('empty').hidden = true;
+  },
+  view(e) { $('url').textContent = e.url; lastView = e.text; pickRef = null; drawView(); },
+  target(e) { highlight(e.box); },
+  model(e) {
+    if (e.role === 'browser' && e.args && e.args.ref != null) { pickRef = e.args.ref; drawView(); }
+    if (e.role === 'browser') $('action').innerHTML = e.tool ? `<span class="achip">${esc(e.tool)} ${esc(argText(e.args))}</span>` : '';
+    tl('model', 't-model', `${e.role}: ${e.tool ? e.tool + ' ' + argText(e.args) : 'no tool'} · ${e.secs}s`);
+  },
+  log(e) {
+    const v = e.event, k = v.kind;
+    if (k === 'state') { ribbonState(v.to_state); drawRibbon(); tl('code', 't-code', `state ${v.from_state} → ${v.to_state}`); }
+    else if (k === 'action') tl('action', 't-action', `${v.tool} ${argText(v.args)} → ${String(v.result).slice(0, 90)}`);
+    else if (k === 'otp_sent') {
+      if (v.reason === 'payment') { advance('code at payment', 'branch cur'); drawRibbon(); }
+      tl('code', 't-code', `code sent (${v.reason})`);
+    } else if (k === 'approval_asked') tl('ask', 't-ask', `approval asked: ₹${v.total}`);
+    else if (k === 'reply_intent') tl('code', 't-code', `reply read as "${v.intent}"${v.reason ? ' (' + v.reason + ')' : ''}`);
+    else if (k === 'guard') { advance('guard: ' + v.rule, 'branch cur'); drawRibbon(); tl('gate', 't-gate-bad', `guard ${v.rule}: ${v.decision}`); }
+    else if (k === 'pay_intent') tl('code', 't-code', `pay_intent total ₹${v.total}`);
+    else if (k === 'outcome') {
+      if (v.reason_code && chips.length) chips[chips.length - 1].label += ': ' + v.reason_code;
+      drawRibbon(); tl('code', 't-code', `outcome ${v.outcome}${v.reason_code ? ' (' + v.reason_code + ')' : ''}; approvals ${v.approvals}, codes ${v.otps}`);
+    } else if (k === 'error') tl('code', 't-gate-bad', 'error ' + v.error);
+  },
+  gate(e) {
+    const ok = e.result ? '✓' : '✗', cls = e.result ? 't-gate-ok' : 't-gate-bad';
+    if (e.check === 'matches') {
+      tl('gate', cls, e.approved == null ? `no yes recorded for this cart ${ok}` :
+        `yes recorded for ₹${e.approved} ${ok} · page total ₹${e.total} ${e.total === e.approved ? '=' : '≠'} approved ₹${e.approved} ${ok}`);
+    } else {
+      tl('gate', cls, e.budget ? `₹${e.total} ${e.result ? 'within' : 'over'} budget ₹${e.budget.amount_inr} ${ok}` : `₹${e.total}: no budget set ${ok}`);
+    }
+  },
+  run_started(e) {
+    running = true; t0 = Date.now(); clearAll(); resetRibbon(); lockButtons();
+    tl('run', 't-code', `scenario ${e.scenario}${e.switch ? ' · shop switch ' + e.switch : ''}`);
+  },
+  run_finished(e) { running = false; setWaiting(null); lockButtons(); tl('run', 't-code', 'run finished' + (e.error ? ': ' + e.error : '')); },
+  reset() { running = false; clearAll(); t0 = null; chips = []; resetRibbon(); lockButtons(); $('chat').innerHTML = ''; },
+};
+function clearAll() {
+  $('chat').innerHTML = ''; $('tlist').innerHTML = ''; $('view').innerHTML = ''; $('action').innerHTML = '';
+  $('url').textContent = "Agent's browser"; $('shot').hidden = true; $('empty').hidden = false;
+  lastView = ''; pickRef = null; $('hl').classList.remove('on'); setWaiting(null);
+}
+
+const es = new EventSource('/events');
+es.onmessage = m => { const e = JSON.parse(m.data); try { (handlers[e.kind] || (() => {}))(e); } catch (err) { console.warn(err); } };
+
+/* ---------- controls ---------- */
+function lockButtons() {
+  document.querySelectorAll('.sbtn').forEach(b => b.disabled = running);
+  $('start').disabled = running || !selected; $('msg').disabled = running;
+}
+$('start').onclick = async () => {
+  const r = await post('/start', {scenario: selected, message: $('msg').value});
+  if (r.status === 409) bubble('sys', 'A run is already active.');
+};
+$('reset').onclick = () => post('/reset');
+fetch('/scenarios').then(r => r.json()).then(s => {
+  scenarios = s;
+  $('scen').innerHTML = Object.entries(s).map(([k, v]) =>
+    `<button class="sbtn" data-k="${k}"><b>${k}</b>${esc(v.title)}${v.switch ? `<small>${esc(v.switch)}</small>` : ''}</button>`).join('');
+  document.querySelectorAll('.sbtn').forEach(b => b.onclick = () => {
+    selected = b.dataset.k; $('msg').value = scenarios[selected].message;
+    document.querySelectorAll('.sbtn').forEach(x => x.classList.toggle('sel', x === b)); lockButtons();
+  });
+});
+
+/* ---------- phone ---------- */
+async function pollPhone() {
+  try {
+    const p = await (await fetch('/phone')).json();
+    if (p.code) { $('code').textContent = p.code; $('code').className = ''; $('codeage').textContent = 'received ' + Math.round(Date.now() / 1000 - p.at) + 's ago'; }
+    else { $('code').textContent = 'No code yet'; $('code').className = 'none'; $('codeage').textContent = ''; }
+  } catch (e) {}
+}
+setInterval(pollPhone, 1500); pollPhone();
+resetRibbon();
+</script>
+</body>
+</html>
