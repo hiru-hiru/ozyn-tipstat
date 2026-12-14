@@ -227,3 +227,8 @@
 - Built by a Sonnet worker (superpowers TDD/verification + ponytail) in `demo/` (bus, web chat, observe-only hooks, Flask server on :5070 since Chromium blocks :5060, one-file page). Commits 56d4840..a0b0298. Graded code untouched (empty diff vs master for agent/ shop/ evals/ chat.py tests/).
 - Checked by me: `pytest demo/tests -q` 16 passed; graded `pytest -q` 73 passed. Worker ran A-F live through the real runner with a scripted user: all six matched the expected outcomes. I ran A myself in the browser pane (typed code and yes, clicked "I've paid"): paid, 1 approval, 1 code, highlight box on clicks, no console errors.
 - Known limits: video is ~1 frame per page change (frames only while Playwright is busy), shop content shows small in the video panel; demo branch not merged into master.
+
+## 2026-12-14 — Claude Code (Opus 5.5 main, Sonnet 5.5 worker), OTP reply read by the model
+- Bug found in the demo: a reply like "The otp is 338027" was typed into the shop's code field as-is, so sign-in failed and the run stopped after 3 attempts. User rule: every chat reply goes through the LLM.
+- Fix (worker, TDD): `planner.read_otp` (one model call, role "otp"); code accepts only a 4-8 digit value that is one of the digit runs in the reply. Run loop asks once more on an unreadable reply, then stops `otp_unreadable`; logs `otp_read` found=True/False, never the code. Design note ProvideOtp line updated (the code now passes through the model; local model, but a cloud provider would see it).
+- Checked by me: `pytest -q` 76 passed; `pytest -m model` new `test_otp_replies_read_exactly` passed (worker ran all 5: passed); `python -m evals.run` 12/12 (worker run, eval_results.json committed).

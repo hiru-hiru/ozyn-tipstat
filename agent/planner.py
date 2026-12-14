@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from agent.contract import (
@@ -164,6 +165,20 @@ _ANSWER_SYS = (
     "Include exact rupee amounts. Call say(text)."
 )
 
+_OTP_TOOL = [
+    tool(
+        "answer",
+        "Report the one-time code found in the user's reply.",
+        {"code": {"type": ["string", "null"]}},
+        ["code"],
+    )
+]
+_OTP_SYS = (
+    "The user was asked for the one-time code the shop just sent by SMS. "
+    "Return the code exactly as written in their reply, digits only. "
+    "Return null if the reply contains no code or is not giving one. Call answer(code)."
+)
+
 _VALID_INTENTS = frozenset({"approve", "decline", "change", "question", "moved_on", "unclear"})
 
 
@@ -187,6 +202,15 @@ def settle_unclear(llm: LLM, message: str, reply: str) -> Literal["purchase", "l
     if tc and tc.name == "answer" and tc.args.get("kind") == "purchase":
         return "purchase"
     return "lookup"
+
+
+def read_otp(llm: LLM, reply: str) -> str | None:
+    """Read the OTP out of a free-text reply; code checks the digits really are in the reply."""
+    tc = llm.call("otp", _OTP_SYS, reply, _OTP_TOOL)
+    code = tc.args.get("code") if tc and tc.name == "answer" else None
+    if isinstance(code, str) and re.fullmatch(r"\d{4,8}", code) and code in re.findall(r"\d+", reply):
+        return code
+    return None
 
 
 def write_brief(llm: LLM, message: str, task_kind: Literal["purchase", "lookup"]) -> TaskBrief:

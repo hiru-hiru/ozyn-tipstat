@@ -7,6 +7,7 @@ from agent.planner import (
     check_cart,
     classify_reply,
     classify_task,
+    read_otp,
     reask_text,
     settle_unclear,
     summary,
@@ -138,3 +139,16 @@ def test_check_cart_and_answer_question():
         A93,
     )
     assert ans == "Delivery is ₹25."
+
+
+def _otp(reply, answer):
+    return read_otp(FakeLLM({"otp": [ToolCall("answer", {"code": answer})]}), reply)
+
+
+def test_read_otp_accepts_only_digits_present_in_reply():
+    assert _otp("The otp is 338027", "338027") == "338027"
+    assert _otp("The otp is 338027", "111111") is None
+    assert _otp("The otp is 338027", None) is None
+    assert _otp("code 123", "123") is None
+    assert _otp("code 123456789", "123456789") is None
+    assert read_otp(FakeLLM({"otp": [None]}), "338027") is None

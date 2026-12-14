@@ -36,6 +36,7 @@ from agent.planner import (
     check_cart,
     classify_reply,
     classify_task,
+    read_otp,
     reask_text,
     settle_unclear,
     summary,
@@ -153,12 +154,25 @@ def run_task(
                         if _past_deadline():
                             event = Finished("stopped", "Timed out waiting for OTP.", "deadline")
                             break
-                        code = chat.request_otp(req.phone)
+                        code = None
+                        for attempt in range(2):
+                            if attempt and _past_deadline():
+                                break
+                            reply = chat.request_otp(req.phone)
+                            if reply is None:
+                                break
+                            code = read_otp(llm, str(reply))
+                            log.event("otp_read", found=code is not None)
+                            if code:
+                                break
                         if code is None:
-                            event = Finished("stopped", "No OTP received, so I stopped.", "no_otp")
+                            if reply is None:
+                                event = Finished("stopped", "No OTP received, so I stopped.", "no_otp")
+                            else:
+                                event = Finished("stopped", "I couldn't find the code in your reply, so I stopped.", "otp_unreadable")
                             break
                         _transition("Shopping")
-                        event = agent.resume(ProvideOtp(str(code)))
+                        event = agent.resume(ProvideOtp(code))
                         continue
 
                     if isinstance(event, NeedInput):

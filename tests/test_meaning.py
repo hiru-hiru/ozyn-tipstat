@@ -8,10 +8,10 @@ from agent.browser_agent import BrowserAgent
 from agent.contract import Item, NeedInput, RunRequest, TaskBrief
 from agent.llm import from_env
 from agent.money_gate import MoneyGate
-from agent.planner import classify_reply, classify_task, summary, write_brief
+from agent.planner import classify_reply, classify_task, read_otp, summary, write_brief
 from agent.run_log import RunLog
 from tests.conftest import PHONE, fake_user
-from tests.meaning_cases import BUDGETS, LOOKUPS, PURCHASES, REPLIES
+from tests.meaning_cases import BUDGETS, LOOKUPS, OTP_REPLIES, PURCHASES, REPLIES
 
 pytestmark = pytest.mark.model
 
@@ -94,3 +94,8 @@ def test_half_dozen_asks(page, shop, tmp_path, real_llm):
     agent = BrowserAgent(page, real_llm, brief, req, gate, log)
     ev = agent.start()
     assert isinstance(ev, NeedInput), f"Expected NeedInput for half a dozen eggs, got {ev!r}"
+
+
+def test_otp_replies_read_exactly(real_llm):
+    wrong = [(r, want, got) for r, want in OTP_REPLIES if (got := read_otp(real_llm, r)) != want]
+    assert not wrong, wrong

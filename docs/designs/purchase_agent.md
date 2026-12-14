@@ -84,7 +84,7 @@ class Finished:
     reason_code: str      # open tag; the ones metrics read ("declined", "over_budget", "wanted_info_only") are a fixed list
     order_id: str | None; paid_inr: int | None
 Command = ProvideOtp | Answer | Approve | ChangeOrder | Cancel
-class ProvideOtp:  otp: str              # typed by code into the page; never in a prompt, masked in the log
+class ProvideOtp:  otp: str              # reply read by the model (read_otp), code checks the digits are in it; typed by code, masked in the log
 class Answer:      text: str
 class Approve:     total_inr: int; lines: list[Line]   # the NeedApproval this yes answered
 class ChangeOrder: items: list[Item]     # the FULL new list; code replaces brief.items with it

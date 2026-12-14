@@ -102,3 +102,9 @@ def shopper(items: dict[str, int], answer: str | None = None) -> Callable[[str, 
         return ToolCall("goto", {"path": "/"})
 
     return _policy
+
+
+def reads_code(_system: str, user: str) -> ToolCall:
+    """Test-only otp reader: answers with the first digit run in the reply."""
+    m = re.search(r"\d+", user)
+    return ToolCall("answer", {"code": m.group() if m else None})
