@@ -363,3 +363,10 @@
 
 ## 2026-12-14 — Claude Code (Opus 5.5), AI usage report: final version
 - Compiled from the rewrite above and the Antigravity (Gemini 4 Hydrogen) draft, with the user's corrections: safety is in both prompts and code (prompts guide behaviour, code enforces the money rules; `findings.md` "Prompt rules vs code rules"); the part-pack rule adds the smallest number of packs that covers the request; no "last day" section (stress-test choices were decision 11, then removed at the user's request along with every other stress-test mention). Facts checked against `findings.md`, `concepts_brief.md`, `notes/prototypes/page_view/RESULTS.md` and commit messages (`04d13ad`, `7e4743d`); the draft's "all 7 lenses flagged crash recovery" was not supported and left out. Merged to `master`; `6_ai_usage_report.md` and the code zip updated.
+
+## 2026-12-14 — Claude Code (Opus 5.5), slop pass over the submitted docs
+- `AI_USAGE.md`: "(Session 4)" removed; the "AI got wrong" table rewritten so each row states the AI's own mistake (the code-review row now says its code missed 3 cases; a separate agent caught them), and the second column says who caught it.
+- `SKIPPED.md`: code jargon replaced (`NeedInput`, catch-all path, context manager). The rough edge "unreadable checkout ends with the general message" was out of date since the error-message fix (`run_loop._why` now says the shop page did not look as expected); only a cut-off model reply still gets "Something went wrong" (`http.client.IncompleteRead` is not caught in `agent/llm.py`). The browser-shutdown line was dropped as invisible to users.
+- `README.md`: the starter repo's candidate-facing voice removed (title, intro, "your agent", "we grade", the pass/present lines); "layer-1" and "Merge rule" reworded.
+- `SUBMISSION.md` (submission folder only): commit hash dropped; the checks paragraph split into bullets.
+- Design note not changed (its PDF cannot be re-rendered with the old script).

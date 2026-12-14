@@ -14,7 +14,7 @@ I used AI for design, code, tests and writing. Below: which tool did what, the m
 | Qwen3.8-27B, local (oMLX) | Benchmarked as a fallback; not used for results |
 | Claude Code plugins | grill-me (an interview that questions a plan until every branch is decided), planning-with-files (the log files below), superpowers (planning and test-first workflows), Ponytail (keeps changes small; code audits) |
 
-The work moved between Claude Code and Antigravity, so `task_plan.md`, `findings.md` and `progress.md` hold the state and a step-by-step log instead of chat history. Quotes below are my words from the Claude Code sessions. Antigravity chats were not exported; its work is logged in `progress.md` (Session 4) and in the git history.
+The work moved between Claude Code and Antigravity, so `task_plan.md`, `findings.md` and `progress.md` hold the state and a step-by-step log instead of chat history. Quotes below are my words from the Claude Code sessions. Antigravity chats were not exported; its work is in `progress.md` and the git history.
 
 ## Main decisions
 
@@ -40,18 +40,18 @@ The work moved between Claude Code and Antigravity, so `task_plan.md`, `findings
 
 ## What the AI got wrong
 
-| What went wrong | How it was caught |
+| What the AI got wrong | Who caught it, and the fix |
 | --- | --- |
-| Attached suggested answers to the design questions that were meant to be mine, and recorded a question I asked about step limits as my decision | I flagged both; my own answers replaced its defaults |
-| Treated its list of ways a run can end as complete; it was not | I questioned it; `unknown` was added |
-| Said Qwen4 clicked Pay "against its instructions" in the benchmark; the prompt never told it not to | A later review; corrected in the design note and `findings.md` |
-| A review "fix" claimed the payment code could be entered without a page reload; the shop does reload | The next review, by reading `shop/app.py` |
-| Cutting the note to 4 pages dropped the sentence saying which part checks the cart before payment | The second review round |
-| The first code passed 64 unit tests but failed the real evals: the budget came back as the text `"null"`, the token limit cut off the model's actions, and "a dozen eggs" was read as 12 packs | Running the evals; fixed in the prompts and config |
-| Missed 3 edge cases: a session expiring just before payment, no limit on wrong sign-in codes, a crash on a refused payment with an empty cart | Antigravity's code-review agent; each fixed test-first |
-| Its guard against the shop's test-only `/mock` pages could be bypassed with encoded paths such as `/\mock`; its first fix also retried slow model calls, which could push a run past the eval's 600 s limit | A Ponytail review, checked with a real browser; fixed, and retries limited to rate-limit and server errors |
-| Changes at approval ignored pack sizes: "add a dozen eggs" asked approval for 12 packs, and every eval still passed | Found while checking my part-pack rule |
-| Claimed a part pack in a change was rounded up correctly without trying it; the model listed a product the shop does not sell | I asked about risks; it tested and corrected the claim |
-| A reworded browser-prompt line made one unsold item cost three extra searches; all 12 evals still passed | Reading run logs; the rule now applies only to orders with several items |
-| The agent added milk twice and then removed it, because its action history said only "clicked 6" | Seen in a demo run and replayed without the model; each click now records the product and the new cart count |
-| The README setup overwrote `.env`, blanking keys already set; `eval_results.json` was from before the last code fix | Final delivery checks; fixed and evals re-run |
+| It wrote its own suggested answers into design questions that were meant for me, and recorded a question I asked about step limits as my decision | I did; my own answers replaced its defaults |
+| It treated its list of ways a run can end as complete; it was not | I did; `unknown` was added |
+| It wrote that Qwen4 clicked Pay "against its instructions" in the benchmark; the benchmark prompt never told it not to | A reviewer agent; corrected in the design note |
+| It proposed a fix that assumed the payment code could be entered without the page reloading; the shop does reload | A reviewer agent, by reading the shop's code |
+| When it cut the design note to 4 pages, it dropped the sentence saying which part checks the cart before payment | A reviewer agent; the sentence was restored |
+| Its first agent code passed 64 unit tests but failed the real evals: its prompts let the budget come back as the text `"null"` and read "a dozen eggs" as 12 packs, and its token limit cut off the model's actions | Running the evals; fixed in the prompts and config |
+| Its agent code missed 3 cases: a session expiring just before payment, no limit on wrong sign-in codes, and a crash when payment was refused with an empty cart | A separate code-review agent; each fixed test-first |
+| Its guard against the shop's test-only `/mock` pages could be bypassed with paths such as `/\mock`, and its first fix retried slow model calls long enough to push a run past the eval's 600 s limit | A Ponytail review, checked in a real browser; fixed, and retries limited to rate-limit and server errors |
+| Its code for changes at approval ignored pack sizes: "add a dozen eggs" asked approval for 12 packs, and every eval still passed | Me, while checking my part-pack rule; fixed |
+| It said a part pack in a change was rounded up correctly without trying it; the model actually asked for a product the shop does not sell | Me, when I asked about risks; it tested and corrected the claim |
+| It reworded a line in the browser prompt, which made a single unsold item cost three extra searches; all 12 evals still passed | Run logs; the line now applies only to orders with several items |
+| It gave the browser model an action history that said only "clicked 6", so the agent added milk twice and then removed it | Seen in a demo run and replayed without the model; each click now records the product and the new cart count |
+| Its README setup step overwrote `.env`, blanking keys already set, and it left an `eval_results.json` from before the last code fix | Final delivery checks; fixed, and the evals re-run |
