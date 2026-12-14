@@ -316,3 +316,7 @@
 
 ## 2026-12-14 — Claude Code (Sonnet 5.5), AI usage report: the last day added
 - `AI_USAGE.md`: new section on the demo page, stress test, decisions and AI mistakes of 14 Dec. Report and code zip in the submission folder rebuilt from this commit.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), screen recording
+- The user's recording was 5:04 (limit: under 5 minutes) and 148 MB. No silent gaps to cut, so a copy was sped up about 2% (pitch kept) and scaled to 1920 wide: `4_screen_recording_under5min.mp4`, 4:58, 95 MB. Original kept. SUBMISSION.md updated.
+- Left: send the email (95 MB is too big to attach: use a Drive link).
