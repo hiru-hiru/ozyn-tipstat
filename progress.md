@@ -327,3 +327,6 @@
 
 ## 2026-12-14 — Claude Code (Opus 5.5), design note title
 - At the user's request the title "One approval, one run: FreshCart purchase agent" became the generic "FreshCart Purchase Agent: Design Note" (`purchase_agent.md`, `purchase_agent_full.md`). The old render script is gone, so only the title line of `1_design_note.pdf` was replaced (PyMuPDF; same font, size and position; pages 2–4 text unchanged, still 4 pages). Code zip: the changed docs files replaced in place, same file count. SUBMISSION.md commit updated.
+
+## 2026-12-14 — Claude Code (Opus 5.5), skipped list: plainer metrics-script line
+- `SKIPPED.md` bullet "A metrics script" reworded in plain words at the user's request. Copied to `5_skipped.md`; `SKIPPED.md` and `progress.md` replaced in the code zip; SUBMISSION.md commit updated.

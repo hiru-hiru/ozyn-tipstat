@@ -8,7 +8,7 @@
 * **CAPTCHA, other shops, and carts that empty behind a proxy.** FreshCart has none of these. The design covers them with `NeedInput`, the stop exit and the total re-check at Pay, but none of them is tested.
 * **Paying above the budget when the user would agree.** When the total is over the user's limit, the agent tells them the real total and stops. It never asks "shall I go ahead anyway?", because the brief forbids asking approval for, or paying, a total above the budget, and the limit already answers that question. To pay more, the user sends the order again without the limit. It also does not suggest a smaller cart that would fit.
 * **Sign-in that survives relabelled buttons.** Code, not the model, signs in, so that exactly one OTP is sent each time one is needed. It finds the two buttons by their text, "Send OTP" and "Verify". If the shop renamed them, the run would stop before paying anything. The model picks the other shop buttons itself, so renaming those does no harm.
-* **A metrics script.** Each run writes a JSON-lines log to `runs/`, and the design note's section 5 numbers can be computed from it. No script does that yet.
+* **A program that counts the section 5 numbers.** Every run already writes a log of what happened (codes asked for, approvals, replies, payments), so the three numbers in the design note can be counted from those logs. I didn't write the program that does the counting, because question 5 asks which numbers to watch, not for the code.
 
 ## Not tested
 
