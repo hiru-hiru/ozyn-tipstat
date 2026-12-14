@@ -328,6 +328,9 @@
 ## 2026-12-14 — Claude Code (Opus 5.5), design note title
 - At the user's request the title "One approval, one run: FreshCart purchase agent" became the generic "FreshCart Purchase Agent: Design Note" (`purchase_agent.md`, `purchase_agent_full.md`). The old render script is gone, so only the title line of `1_design_note.pdf` was replaced (PyMuPDF; same font, size and position; pages 2–4 text unchanged, still 4 pages). Code zip: the changed docs files replaced in place, same file count. SUBMISSION.md commit updated.
 
+## 2026-12-14 — Claude Code (Opus 5.5), skipped list: plainer metrics-script line
+- `SKIPPED.md` bullet "A metrics script" reworded in plain words at the user's request. Copied to `5_skipped.md`; `SKIPPED.md` and `progress.md` replaced in the code zip; SUBMISSION.md commit updated.
+
 ## 2026-12-14 — Claude Code (Opus 5.5), investigation: cart item removed and re-added
 - Scanned 267 run logs in `runs/`: 2 runs (`5474016d`, `cc9a4bca`, the paneer + milk custom order) add milk 2–3 times, then Remove on `/cart` and re-add once. In the other 12 runs that open `/cart`, the click there is the Checkout link, not Remove.
 - Replayed the clicks without the model: the action history only says `click({'ref': 6}) -> ok`, and ref 6 is milk's Add button both on `/` and on `/?q=milk`. Search pages show only `Cart (N)`, not what is in the cart. So the model cannot tell that milk is already in, adds it again, and then has to fix it with Remove + re-add (the only way down, as the shop has no decrement).
