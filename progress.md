@@ -236,3 +236,7 @@
 - Bug: `classify_reply` knew no pack sizes, so "add a dozen eggs" at approval meant 12 packs; a part pack became a product the shop lacks. Evals did not catch it.
 - Fix: new `planner.revise_order` call on intent change; `ChangeOrder.pack_note`; a change with unusable items stays a change. One sentence added to the change bullet of `_REPLY_SYS`.
 - `pytest -q` 89 passed; `pytest -m model` 7 passed (12 REVISIONS cases); `python -m evals.run` 12/12; four real change requests gave the right order.
+
+## 2026-12-14 — Claude Code (Opus 5.5), demo plan (no code changed)
+- Planned the screen recording (<5 min) and the live demo on the review call, using one script for both: `AGENT_HEADLESS=0 python -m agent.main` with the shop in another terminal. (1) "Order 1 L milk from FreshCart" → reply "Make it 2 litres instead" (₹93 → ₹161) → "Yes": happy path plus a change at approval. (2) Restart the shop, the presenter POSTs `{"price_bump": true}` to `/mock/chaos` as the harness, "Order a litre of milk and a curd" → yes to ₹133 → shop refuses → re-asks ₹143 → yes. (3) Show `eval_results.json` 12/12.
+- Not done (the user said "not now"): a timed headed dry run. Model latency against the 5-minute limit is unchecked.
