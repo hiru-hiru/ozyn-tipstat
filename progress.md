@@ -353,6 +353,11 @@
 - Gaps found, not fixed: (1) a provider error's reason is dropped: the log only says "HTTP Error 400: Bad Request" and the chat says "The AI model isn't responding"; (2) newer OpenAI reasoning models are known to reject `max_tokens` and `temperature` 0 (from general knowledge, not tested: no OpenAI key used); (3) `LLM_API_KEY` must be set even for keyless servers like Ollama (any text works).
 - User decided to leave all three as they are (no code or README change).
 
+## 2026-12-14 — Antigravity (Gemini 4 Hydrogen), AI usage report synthesis
+- Read `task_plan.md`, `findings.md`, `progress.md`, `PROBLEM_STATEMENT.md`, `AI_USAGE.md`, `SKIPPED.md`, `agent/*`, `docs/designs/*`, `git log`, and the submission folder (`/Users/apple/Proffessionsional/product-engineer-takehome-submission`).
+- Verified current tests on `master` (`56a4622`): `.venv/bin/python -m pytest -q` (100 passed, 7 deselected), `.venv/bin/python -m pytest demo/tests -q` (26 passed).
+- Provided an up-to-date AI usage report draft in chat (covering all `PROBLEM_STATEMENT.md` §5 items through the cart-history fix `62433e9` and model-pluggability check `56a4622`, plus flagging the stale line in `6_ai_usage_report.md` and the unmerged rewrite in `claude/submission-work-e4e034`). No code or submission files modified.
+
 ## 2026-12-14 — Claude Code (Opus 5.5), AI usage report rewritten (not yet in submission)
 - User called `AI_USAGE.md` slop. Rewritten from 2,973 to about 1,570 words: decisions and disagreements merged (they repeated each other), one "AI got wrong" table instead of two, insider trivia cut (₹217 example, page-count script, diagram redraw), EGM jargon replaced by one sentence. Stale line fixed: the "milk added twice then removed" gap is now described as fixed (`49ea959`). All four brief items still covered. Old version in the session scratchpad. Waiting for the user's OK before `master` and `6_ai_usage_report.md` are updated.
 
