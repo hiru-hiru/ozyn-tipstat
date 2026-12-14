@@ -6,21 +6,16 @@ SCENARIOS = {
         "switch": None,
     },
     "C": {
-        "title": "Price changes after yes",
-        "message": "Order a litre of milk and a curd from FreshCart",
-        "switch": "price_bump",
-    },
-    "D": {
         "title": "Code at payment",
         "message": "Please order a dozen eggs from FreshCart",
         "switch": "otp_at_payment",
     },
-    "E": {
+    "D": {
         "title": "Over budget",
         "message": "Order eggs and a litre of milk, but only if the total stays under ₹150",
         "switch": None,
     },
-    "F": {"title": "Custom", "message": "", "switch": None, "custom": True},
+    "E": {"title": "Custom", "message": "", "switch": None, "custom": True},
 }
 
 CUSTOM_SWITCHES = ("price_bump", "otp_at_payment", "pay_fail_once")

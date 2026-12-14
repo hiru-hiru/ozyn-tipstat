@@ -45,7 +45,7 @@ def _wait(pred, timeout=3):
 def test_start_resets_shop_then_sets_switch(make):
     app, client, http = make(lambda m, c, s: None)
     assert _start(client, "C").status_code == 200
-    assert http.calls == [("http://shop/mock/reset", None), ("http://shop/mock/chaos", {"price_bump": True})]
+    assert http.calls == [("http://shop/mock/reset", None), ("http://shop/mock/chaos", {"otp_at_payment": True})]
     assert _wait(lambda: not app.run_active())
     http.calls.clear()
     assert _start(client, "A").status_code == 200
@@ -104,7 +104,7 @@ def test_custom_start_posts_only_chosen_switches_and_passes_text_verbatim(make):
     got = []
     app, client, http = make(lambda m, c, s: got.append(m))
     msg = "  buy 2 apples,  please! ₹ "
-    resp = client.post("/start", json={"scenario": "F", "message": msg,
+    resp = client.post("/start", json={"scenario": "E", "message": msg,
                                        "switches": {"price_bump": True, "pay_fail_once": True, "otp_at_payment": False}})
     assert resp.status_code == 200
     assert http.calls == [("http://shop/mock/reset", None),
@@ -114,7 +114,7 @@ def test_custom_start_posts_only_chosen_switches_and_passes_text_verbatim(make):
 
 def test_custom_unknown_switch_is_rejected(make):
     _, client, http = make(lambda m, c, s: None)
-    resp = client.post("/start", json={"scenario": "F", "message": "hi", "switches": {"drop_db": True}})
+    resp = client.post("/start", json={"scenario": "E", "message": "hi", "switches": {"drop_db": True}})
     assert resp.status_code == 400
     assert http.calls == []
 
@@ -122,5 +122,5 @@ def test_custom_unknown_switch_is_rejected(make):
 @pytest.mark.parametrize("message", ["", "   ", None])
 def test_custom_needs_a_message(make, message):
     _, client, http = make(lambda m, c, s: None)
-    assert client.post("/start", json={"scenario": "F", "message": message}).status_code == 400
+    assert client.post("/start", json={"scenario": "E", "message": message}).status_code == 400
     assert http.calls == []

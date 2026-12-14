@@ -298,3 +298,7 @@
 
 ## 2026-12-14 — Claude Code (Sonnet 5.5), demo: gateway error scenario removed
 - Scenario F removed at the user's request; Custom is now F. Reset sits on its own row (two page tests updated). `pytest demo/tests` 26 passed. The `pay_fail_once` switch is still selectable under Custom; agent and public evals unchanged.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), demo: price-change scenario removed
+- Scenario C (price changes after yes) removed at the user's request; letters are now A Order, B Price check, C Code at payment, D Over budget, E Custom. `pytest demo/tests` 26 passed. `price_bump` is still a switch under Custom.
+- Recording script: use Custom with `price_bump` ticked for the failure scene.

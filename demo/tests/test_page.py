@@ -10,7 +10,7 @@ from werkzeug.serving import make_server
 from demo.server import create_app
 from demo.tests.test_server import FakeHttp
 
-C_MESSAGE = "Order a litre of milk and a curd from FreshCart"
+C_MESSAGE = "Please order a dozen eggs from FreshCart"
 
 
 class PhoneHttp(FakeHttp):
@@ -64,7 +64,7 @@ def test_scenario_message_is_suggested_then_started_by_send(demo_page):
     suggest = page.locator("#suggest")
     expect(suggest).to_be_hidden()
 
-    page.click('.sbtn[data-k="F"]')
+    page.click('.sbtn[data-k="E"]')
     expect(suggest).to_be_hidden()  # Custom has no message of its own
     page.click('.sbtn[data-k="A"]')
     expect(suggest).to_have_text("Order 1 L milk")
@@ -78,10 +78,10 @@ def test_scenario_message_is_suggested_then_started_by_send(demo_page):
     assert got == [] and http.calls.count(("http://shop/mock/reset", None)) == 0
 
     page.click("#send")
-    expect(page.locator("#tlist")).to_contain_text("scenario C · shop switches price_bump")
+    expect(page.locator("#tlist")).to_contain_text("scenario C · shop switches otp_at_payment")
     expect(suggest).to_be_hidden()
     assert got == [C_MESSAGE]
-    assert ("http://shop/mock/chaos", {"price_bump": True}) in http.calls
+    assert ("http://shop/mock/chaos", {"otp_at_payment": True}) in http.calls
 
     gate.set()
     expect(page.locator("#tlist")).to_contain_text("run finished")
@@ -100,7 +100,7 @@ def test_without_a_scenario_the_chat_starts_custom(demo_page):
     page, got, _, _ = demo_page
     page.fill("#reply", "buy apples")
     page.press("#reply", "Enter")
-    expect(page.locator("#tlist")).to_contain_text("scenario F")
+    expect(page.locator("#tlist")).to_contain_text("scenario E")
     assert got == ["buy apples"]
 
 
@@ -109,7 +109,7 @@ def test_copy_button_copies_the_latest_code(demo_page):
     copy, phone = page.locator("#copy"), page.locator("#phone")
     clipboard = lambda: page.evaluate("navigator.clipboard.readText()")
     expect(copy).to_be_hidden()
-    page.click('.sbtn[data-k="E"]')  # the longest suggestion: tightest layout
+    page.click('.sbtn[data-k="D"]')  # the longest suggestion: tightest layout
 
     http.sms = [{"code": "111111", "sent_at": 5.0}]
     expect(copy).to_be_visible()
@@ -152,15 +152,15 @@ def test_newest_message_stays_visible_when_the_chat_shrinks(demo_page):
     page.wait_for_function(at_bottom, timeout=3000)
 
 
-def test_reset_sits_below_the_scenarios_and_is_not_one(demo_page):
+def test_reset_sits_beside_custom_and_is_not_a_scenario(demo_page):
     page, _, _, http = demo_page
     reset = page.locator("#reset")
     heading = page.get_by_role("heading", name="Scenarios").bounding_box()
-    custom = page.locator('.sbtn[data-k="F"]').bounding_box()
+    custom = page.locator('.sbtn[data-k="E"]').bounding_box()
     box = reset.bounding_box()
     assert box["y"] > heading["y"] + heading["height"]
-    assert box["y"] >= custom["y"] + custom["height"]  # six scenarios fill both rows, so Reset gets its own
-    assert box["x"] > custom["x"]
+    assert custom["y"] <= box["y"] + box["height"] / 2 <= custom["y"] + custom["height"]
+    assert box["x"] > custom["x"] + custom["width"]
 
     reset.click()
     expect(page.locator(".sbtn.sel")).to_have_count(0)

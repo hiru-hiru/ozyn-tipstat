@@ -262,7 +262,7 @@ let fromChat = false; // keep earlier messages on screen for requests typed in t
 const chosenSwitches = () => Object.fromEntries([...document.querySelectorAll('#sw input')].map(i => [i.value, i.checked]));
 async function startFromChat(message) {
   fromChat = true; running = true; setWaiting(null);
-  const r = await post('/start', {scenario: selected || 'F', message, switches: isCustom() ? chosenSwitches() : undefined});
+  const r = await post('/start', {scenario: selected || 'E', message, switches: isCustom() ? chosenSwitches() : undefined});
   if (!r.ok) { fromChat = running = false; setWaiting(null); bubble('sys', 'Could not start: a run may still be active.'); }
 }
 // keeps the newest message in view when the phone card squeezes the chat
