@@ -119,6 +119,16 @@ def _element(view, ref: int) -> str:
     return next((ln for ln in view.text.splitlines() if ln.startswith(f"[{ref}] ")), "")
 
 
+def _described(view, ref: int) -> str:
+    """Element [ref] with the plain text line above it (its product), e.g. '[6] button "Add to cart" (Toned Milk 1 L  ₹68)'."""
+    lines = view.text.splitlines()
+    i = next((n for n, ln in enumerate(lines) if ln.startswith(f"[{ref}] ")), None)
+    if i is None:
+        return ""
+    above = lines[i - 1] if i > 0 and not lines[i - 1].startswith(("[", "URL: ")) else ""
+    return f"{lines[i]} ({above.strip()})" if above else lines[i]
+
+
 class BrowserAgent:
     """Stateful browser agent that pauses at checkpoints and resumes on commands."""
 
@@ -380,7 +390,10 @@ class BrowserAgent:
                         loc.first.click(timeout=5000)
                         self.page.wait_for_load_state("load")
                         done += 1
-                    self._record_action("click", args, "ok" if times == 1 else f"ok, clicked {done} times")
+                    # refs are renumbered per page: name what was clicked and the cart size, so the model does not add an item twice
+                    result = "ok" if times == 1 else f"ok, clicked {done} times"
+                    cart_now = observe(self.page, self.req.shop_url).cart_count
+                    self._record_action("click", args, f"{_described(view, ref)} -> {result}, cart now {cart_now}")
                 except Exception as exc:
                     self._record_action("click", args, f"Click failed after {done}: {str(exc)[:120]}")
                 continue

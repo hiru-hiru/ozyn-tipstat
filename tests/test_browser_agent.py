@@ -141,6 +141,20 @@ def test_stale_ref_is_an_observation(page, shop, tmp_path):
     assert "No element [999] on this page." in llm.calls[1][1]
 
 
+def test_click_history_names_product_and_cart_count(page, shop, tmp_path):
+    # refs are renumbered per page, so "click ref 6" alone hid that milk was already in the cart
+    seq = [
+        ToolCall("click", {"ref": 6}),  # home page: Toned Milk's Add to cart
+        ToolCall("finish", {"kind": "cannot", "message": "done"}),
+    ]
+    llm = FakeLLM({"browser": seq})
+    agent = _make_agent(page, shop, llm, tmp_path=tmp_path)
+    agent.start()
+    history = llm.calls[1][1].split("Current page:")[0]
+    assert '"Add to cart" (Toned Milk 1 L' in history
+    assert "cart now 1" in history
+
+
 def test_not_sold_finishes_stopped(page, shop, tmp_path):
     agent = _make_agent(
         page,
