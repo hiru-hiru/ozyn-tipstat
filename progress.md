@@ -308,3 +308,8 @@
 
 ## 2026-12-14 — Claude Code (Sonnet 5.5), demo: "What the agent sees" panel removed
 - The browser view now takes the whole right side. Timeline, highlight box and URL bar unchanged. `pytest demo/tests` 26 passed; layout checked at 1440x900 by screenshot.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), submission folder rebuilt from `219dd90`
+- Design note re-rendered (4 pages, same script as before); code zip excludes `AGENTS.md` and `notes/email_tipstat_model.md`, includes `demo/`; eval results, skipped list, AI usage report, SUBMISSION.md updated.
+- On the unzipped export: `pytest` 99 passed, `demo/tests` 26 passed, `pytest -m model` 7 passed (purchases 19/20). Evals 12/12 are from the same agent code.
+- Still missing: screen recording and the email. AI_USAGE.md does not mention today's later work (stress test, fixes, demo changes).
