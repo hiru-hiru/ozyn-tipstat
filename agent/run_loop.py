@@ -227,6 +227,8 @@ def run_task(
                                 event = Finished("stopped", "Timed out waiting for approval.", "deadline")
                                 break
                             prompt_text = sum_text if attempt == 1 else reask_text(event, attempt)
+                            if agent.brief.pack_note:
+                                prompt_text = f"{agent.brief.pack_note}\n{prompt_text}"
                             reply = gate.ask(event, prompt_text)
                             if reply is None:
                                 event = Finished("stopped", "No approval received, so I stopped.", "no_answer")

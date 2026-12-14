@@ -11,7 +11,7 @@ from agent.money_gate import MoneyGate
 from agent.planner import classify_reply, classify_task, read_otp, summary, write_brief
 from agent.run_log import RunLog
 from tests.conftest import PHONE, fake_user
-from tests.meaning_cases import BUDGETS, LOOKUPS, OTP_REPLIES, PURCHASES, REPLIES
+from tests.meaning_cases import BUDGETS, LOOKUPS, OTP_REPLIES, PACK_NOTES, PURCHASES, REPLIES
 
 pytestmark = pytest.mark.model
 
@@ -98,4 +98,13 @@ def test_half_dozen_asks(page, shop, tmp_path, real_llm):
 
 def test_otp_replies_read_exactly(real_llm):
     wrong = [(r, want, got) for r, want in OTP_REPLIES if (got := read_otp(real_llm, r)) != want]
+    assert not wrong, wrong
+
+
+def test_pack_note_only_for_part_packs(real_llm):
+    wrong = []
+    for msg, needs in PACK_NOTES:
+        note = write_brief(real_llm, msg, "purchase").pack_note
+        if bool(note) != needs:
+            wrong.append((msg, note))
     assert not wrong, wrong

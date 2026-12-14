@@ -57,6 +57,7 @@ _BRIEF_TOOL = [
                 },
             },
             "question": {"type": ["string", "null"]},
+            "pack_note": {"type": ["string", "null"]},
             "budget": {
                 "type": ["object", "null"],
                 "properties": {
@@ -139,6 +140,9 @@ _BRIEF_SYS = (
     "milk in 1 L packs, bread in 400 g loaves, curd in 500 g tubs. "
     "For a lookup, list the item(s) asked about with quantity 1.\n"
     "- question: for a lookup, the user's question; null for a purchase.\n"
+    "- pack_note: null when the amount asked is a whole number of packs, or no amount is given. "
+    "Only when it is not (e.g. half a litre of milk, 6 eggs, 250 g of curd): one short sentence to the user saying "
+    "what they asked for, what size the shop sells, and how many packs you put in the order.\n"
     "- budget: null if no spending limit is mentioned, else {amount_inr: int, inclusive: bool}. "
     "Use inclusive=false for strict wording ('under', 'below', 'less than'). "
     "Use inclusive=true for inclusive wording ('up to', 'at most', 'no more than', 'max', 'maximum', 'within')."
@@ -233,12 +237,14 @@ def write_brief(llm: LLM, message: str, task_kind: Literal["purchase", "lookup"]
             continue
         raw_q = tc.args.get("question")
         question = raw_q.strip() if isinstance(raw_q, str) and raw_q.strip() else None
+        note = str(tc.args.get("pack_note") or "").strip()
         return TaskBrief(
             user_message=message,
             task_kind=task_kind,
             items=items,
             question=question,
             budget=budget,
+            pack_note=None if note.lower() in ("", "null", "none") else note,
         )
     assert last_err is not None
     raise last_err

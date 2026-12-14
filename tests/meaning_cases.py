@@ -108,3 +108,17 @@ OTP_REPLIES = [
     ("I didn't get any code", None),
     ("wait", None),
 ]
+
+# (message, needs a pack-size note): the shop sells 1 L, packs of 12, 400 g and 500 g
+PACK_NOTES = [
+    ("I need half a litre of milk", True),
+    ("Send me 6 eggs", True),
+    ("Can you get 200 grams of curd", True),
+    ("Order 500 ml milk", True),
+    ("I want 12 eggs", False),
+    ("Get me 3 dozen eggs", False),
+    ("Two litres of milk please", False),
+    ("Buy one loaf of bread", False),
+    ("Order 1 kg of curd", False),
+    ("Pick up some milk and a curd", False),
+]

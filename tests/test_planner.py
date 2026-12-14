@@ -152,3 +152,9 @@ def test_read_otp_accepts_only_digits_present_in_reply():
     assert _otp("code 123", "123") is None
     assert _otp("code 123456789", "123456789") is None
     assert read_otp(FakeLLM({"otp": [None]}), "338027") is None
+
+
+@pytest.mark.parametrize("raw,want", [(" Only 1 L is sold. ", "Only 1 L is sold."), ("null", None), ("", None), (None, None)])
+def test_brief_pack_note(raw, want):
+    tc = ToolCall("write_brief", {"items": [{"query": "milk", "quantity": 1}], "question": None, "budget": None, "pack_note": raw})
+    assert write_brief(FakeLLM({"brief": [tc]}), "milk", "purchase").pack_note == want

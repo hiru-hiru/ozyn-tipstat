@@ -226,3 +226,8 @@
 - Bug found in the demo: a reply like "The otp is 338027" was typed into the shop's code field as-is, so sign-in failed and the run stopped after 3 attempts. User rule: every chat reply goes through the LLM.
 - Fix (worker, TDD): `planner.read_otp` (one model call, role "otp"); code accepts only a 4-8 digit value that is one of the digit runs in the reply. Run loop asks once more on an unreadable reply, then stops `otp_unreadable`; logs `otp_read` found=True/False, never the code. Design note ProvideOtp line updated (the code now passes through the model; local model, but a cloud provider would see it).
 - Checked by me: `pytest -q` 76 passed; `pytest -m model` new `test_otp_replies_read_exactly` passed (worker ran all 5: passed); `python -m evals.run` 12/12 (worker run, eval_results.json committed).
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), part-pack note at approval (user's design)
+- "half a litre" used to become 1 x 1 L silently. `write_brief` now returns `pack_note`; the run loop prints it above the approval summary. No extra question; a change at approval drops it.
+- TDD: 6 new tests failed first. `pytest -q` 82 passed; `pytest -m model` 6 passed (PACK_NOTES 10/10); `python -m evals.run` 12/12, no pack line in any eval message. Real run: half a litre, half a dozen eggs, 250 g curd each showed the line.
+- Model calls were about 2x slower than yesterday for every role (machine load; only `brief` grew, by ~130 tokens).

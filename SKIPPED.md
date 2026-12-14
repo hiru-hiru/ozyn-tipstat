@@ -26,6 +26,6 @@ Left from the final code review as minor:
 ## Assumptions
 
 * "Under ₹150" means strictly below 150. "Up to" or "at most ₹150" means 150 is allowed.
-* Quantities are in the shop's units: "a dozen eggs" is 1 pack of 12, and "2 litres" is 2 × "1 L milk".
+* Quantities are in the shop's units: "a dozen eggs" is 1 pack of 12, and "2 litres" is 2 × "1 L milk". For a part pack ("half a litre") the agent adds a whole pack and says so above the approval. A part pack asked for as a change at approval is not flagged.
 * The total includes delivery, which is what the shop charges and what the user is asked to approve.
 * One shop per run, and its address comes from the caller (`shop_url`).
