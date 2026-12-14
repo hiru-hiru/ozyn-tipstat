@@ -6,9 +6,9 @@ SCENARIOS = {
         "switch": None,
     },
     "C": {
-        "title": "Code at payment",
-        "message": "Please order a dozen eggs from FreshCart",
-        "switch": "otp_at_payment",
+        "title": "Price changes after yes",
+        "message": "Order a litre of milk and a curd from FreshCart",
+        "switch": "price_bump",
     },
     "D": {
         "title": "Over budget",

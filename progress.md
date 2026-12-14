@@ -302,3 +302,6 @@
 ## 2026-12-14 — Claude Code (Sonnet 5.5), demo: price-change scenario removed
 - Scenario C (price changes after yes) removed at the user's request; letters are now A Order, B Price check, C Code at payment, D Over budget, E Custom. `pytest demo/tests` 26 passed. `price_bump` is still a switch under Custom.
 - Recording script: use Custom with `price_bump` ticked for the failure scene.
+
+## 2026-12-14 — Claude Code (Sonnet 5.5), demo: correction of the last entry
+- The wrong scenario had been removed. "Price changes after yes" is back as C; "Code at payment" is removed. Letters: A Order, B Price check, C Price changes after yes, D Over budget, E Custom. `pytest demo/tests` 26 passed. `otp_at_payment` is still a switch under Custom.

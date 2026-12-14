@@ -16,6 +16,6 @@ Pick a scenario, click its message button above the chat box to copy the message
 |---|---|---|---|
 | A | Order | the code, then `yes` | one sign-in, approval of ₹93, Pay, QR, press "I've paid" |
 | B | Price check | nothing | answers the price, never asks for approval |
-| C | Code at payment | code, `yes`, second code | second code mid-checkout, same browser, paid |
+| C | Price changes after yes | code, `yes`, `yes` | asks twice (₹133 then ₹143), pays on the second yes |
 | D | Over budget | code | money gate refuses at ₹189, no approval asked |
 | E | Custom | anything you like | you type the task and may switch on shop conditions (price_bump, otp_at_payment, pay_fail_once); everything else works as above |

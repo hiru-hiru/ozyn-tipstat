@@ -10,7 +10,7 @@ from werkzeug.serving import make_server
 from demo.server import create_app
 from demo.tests.test_server import FakeHttp
 
-C_MESSAGE = "Please order a dozen eggs from FreshCart"
+C_MESSAGE = "Order a litre of milk and a curd from FreshCart"
 
 
 class PhoneHttp(FakeHttp):
@@ -78,10 +78,10 @@ def test_scenario_message_is_suggested_then_started_by_send(demo_page):
     assert got == [] and http.calls.count(("http://shop/mock/reset", None)) == 0
 
     page.click("#send")
-    expect(page.locator("#tlist")).to_contain_text("scenario C · shop switches otp_at_payment")
+    expect(page.locator("#tlist")).to_contain_text("scenario C · shop switches price_bump")
     expect(suggest).to_be_hidden()
     assert got == [C_MESSAGE]
-    assert ("http://shop/mock/chaos", {"otp_at_payment": True}) in http.calls
+    assert ("http://shop/mock/chaos", {"price_bump": True}) in http.calls
 
     gate.set()
     expect(page.locator("#tlist")).to_contain_text("run finished")

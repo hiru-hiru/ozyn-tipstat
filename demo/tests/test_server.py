@@ -45,7 +45,7 @@ def _wait(pred, timeout=3):
 def test_start_resets_shop_then_sets_switch(make):
     app, client, http = make(lambda m, c, s: None)
     assert _start(client, "C").status_code == 200
-    assert http.calls == [("http://shop/mock/reset", None), ("http://shop/mock/chaos", {"otp_at_payment": True})]
+    assert http.calls == [("http://shop/mock/reset", None), ("http://shop/mock/chaos", {"price_bump": True})]
     assert _wait(lambda: not app.run_active())
     http.calls.clear()
     assert _start(client, "A").status_code == 200
