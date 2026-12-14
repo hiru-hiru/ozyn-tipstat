@@ -11,7 +11,7 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 
 from demo import hooks
 from demo.bus import Bus
-from demo.scenarios import SCENARIOS
+from demo.scenarios import CUSTOM_SWITCHES, SCENARIOS
 from demo.web_chat import WebChat
 
 
@@ -100,15 +100,22 @@ def create_app(shop_url="http://127.0.0.1:5050", runner=None, http=None) -> Flas
         body = request.get_json()
         scenario = SCENARIOS[body["scenario"]]
         message = body.get("message") or scenario["message"]
+        if scenario.get("custom"):
+            asked = body.get("switches") or {}
+            if not message.strip() or set(asked) - set(CUSTOM_SWITCHES):
+                return jsonify(error="custom needs a message and known switches"), 400
+            switches = [k for k in CUSTOM_SWITCHES if asked.get(k)]
+        else:
+            switches = [scenario["switch"]] if scenario["switch"] else []
         with lock:
             if active():
                 return jsonify(error="a run is active"), 409
             http.post(f"{shop_url}/mock/reset")
-            if scenario["switch"]:
-                http.post(f"{shop_url}/mock/chaos", json={scenario["switch"]: True})
+            if switches:
+                http.post(f"{shop_url}/mock/chaos", json={k: True for k in switches})
             chat.reopen()
             hooks.new_run()
-            bus.publish("run_started", scenario=body["scenario"], message=message, switch=scenario["switch"])
+            bus.publish("run_started", scenario=body["scenario"], message=message, switches=switches)
             run["thread"] = threading.Thread(target=work, args=(message,), daemon=True)
             run["thread"].start()
         return jsonify(ok=True)

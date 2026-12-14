@@ -71,6 +71,10 @@ input::placeholder { color: var(--off-ink); }
 .btn:disabled { background: #2a3347; color: #7d889f; cursor: default; }
 .btn.ghost { background: var(--panel2); color: var(--ink); border: 1.5px solid var(--line); }
 
+#sw { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font: 12px var(--mono); color: var(--mute); align-items: center; }
+#sw span { font-family: inherit; }
+#sw label { display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--ink); }
+#sw input { accent-color: var(--accent); }
 #chatcard { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 #chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
 .msg { max-width: 88%; padding: 8px 12px; border-radius: 14px; white-space: pre-wrap; word-break: break-word; }
@@ -137,6 +141,12 @@ input::placeholder { color: var(--off-ink); }
         <input id="msg" type="text" placeholder="Pick a scenario, or type a message">
         <button id="start" class="btn" disabled>Start</button>
         <button id="reset" class="btn ghost">Reset</button>
+      </div>
+      <div id="sw" hidden>
+        <span>Shop conditions:</span>
+        <label><input type="checkbox" value="price_bump"> price_bump</label>
+        <label><input type="checkbox" value="otp_at_payment"> otp_at_payment</label>
+        <label><input type="checkbox" value="pay_fail_once"> pay_fail_once</label>
       </div>
     </div>
 
@@ -313,7 +323,7 @@ const handlers = {
   },
   run_started(e) {
     running = true; t0 = Date.now(); clearAll(); resetRibbon(); lockButtons();
-    tl('run', 't-code', `scenario ${e.scenario}${e.switch ? ' · shop switch ' + e.switch : ''}`);
+    tl('run', 't-code', `scenario ${e.scenario}${e.switches && e.switches.length ? ' · shop switches ' + e.switches.join(', ') : ''}`);
   },
   run_finished(e) { running = false; setWaiting(null); lockButtons(); tl('run', 't-code', 'run finished' + (e.error ? ': ' + e.error : '')); },
   reset() { running = false; clearAll(); t0 = null; chips = []; resetRibbon(); lockButtons(); $('chat').innerHTML = ''; },
@@ -328,21 +338,29 @@ const es = new EventSource('/events');
 es.onmessage = m => { const e = JSON.parse(m.data); try { (handlers[e.kind] || (() => {}))(e); } catch (err) { console.warn(err); } };
 
 /* ---------- controls ---------- */
+const isCustom = () => selected && scenarios[selected].custom;
+$('msg').oninput = () => lockButtons();
 function lockButtons() {
   document.querySelectorAll('.sbtn').forEach(b => b.disabled = running);
-  $('start').disabled = running || !selected; $('msg').disabled = running;
+  $('start').disabled = running || !selected || (isCustom() && !$('msg').value.trim());
+  $('msg').disabled = running; document.querySelectorAll('#sw input').forEach(i => i.disabled = running);
 }
 $('start').onclick = async () => {
-  const r = await post('/start', {scenario: selected, message: $('msg').value});
+  const switches = {};
+  document.querySelectorAll('#sw input').forEach(i => switches[i.value] = i.checked);
+  const r = await post('/start', {scenario: selected, message: $('msg').value, switches: isCustom() ? switches : undefined});
   if (r.status === 409) bubble('sys', 'A run is already active.');
 };
 $('reset').onclick = () => post('/reset');
 fetch('/scenarios').then(r => r.json()).then(s => {
   scenarios = s;
   $('scen').innerHTML = Object.entries(s).map(([k, v]) =>
-    `<button class="sbtn" data-k="${k}"><b>${k}</b>${esc(v.title)}${v.switch ? `<small>${esc(v.switch)}</small>` : ''}</button>`).join('');
+    `<button class="sbtn" data-k="${k}"><b>${k}</b>${esc(v.title)}${v.switch ? `<small>${esc(v.switch)}</small>` : v.custom ? '<small>your own message</small>' : ''}</button>`).join('');
   document.querySelectorAll('.sbtn').forEach(b => b.onclick = () => {
     selected = b.dataset.k; $('msg').value = scenarios[selected].message;
+    $('sw').hidden = !isCustom();
+    $('msg').placeholder = isCustom() ? 'Type anything you want the agent to do' : 'Pick a scenario, or type a message';
+    if (isCustom()) $('msg').focus();
     document.querySelectorAll('.sbtn').forEach(x => x.classList.toggle('sel', x === b)); lockButtons();
   });
 });

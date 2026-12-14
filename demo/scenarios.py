@@ -21,4 +21,7 @@ SCENARIOS = {
         "switch": None,
     },
     "F": {"title": "Gateway error", "message": "Buy a loaf of whole wheat bread", "switch": "pay_fail_once"},
+    "G": {"title": "Custom", "message": "", "switch": None, "custom": True},
 }
+
+CUSTOM_SWITCHES = ("price_bump", "otp_at_payment", "pay_fail_once")

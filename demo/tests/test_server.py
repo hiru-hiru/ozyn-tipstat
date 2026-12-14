@@ -98,3 +98,29 @@ def test_events_stream_sends_published_events(make):
     chunk = next(stream)
     resp.close()
     assert json.loads(chunk.decode().split("data: ", 1)[1])["kind"] == "ping_test"
+
+
+def test_custom_start_posts_only_chosen_switches_and_passes_text_verbatim(make):
+    got = []
+    app, client, http = make(lambda m, c, s: got.append(m))
+    msg = "  buy 2 apples,  please! ₹ "
+    resp = client.post("/start", json={"scenario": "G", "message": msg,
+                                       "switches": {"price_bump": True, "pay_fail_once": True, "otp_at_payment": False}})
+    assert resp.status_code == 200
+    assert http.calls == [("http://shop/mock/reset", None),
+                          ("http://shop/mock/chaos", {"price_bump": True, "pay_fail_once": True})]
+    assert _wait(lambda: got == [msg])
+
+
+def test_custom_unknown_switch_is_rejected(make):
+    _, client, http = make(lambda m, c, s: None)
+    resp = client.post("/start", json={"scenario": "G", "message": "hi", "switches": {"drop_db": True}})
+    assert resp.status_code == 400
+    assert http.calls == []
+
+
+@pytest.mark.parametrize("message", ["", "   ", None])
+def test_custom_needs_a_message(make, message):
+    _, client, http = make(lambda m, c, s: None)
+    assert client.post("/start", json={"scenario": "G", "message": message}).status_code == 400
+    assert http.calls == []

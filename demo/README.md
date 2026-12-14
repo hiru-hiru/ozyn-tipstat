@@ -20,3 +20,4 @@ Pick a scenario (the message is editable), press Start, and play the user in the
 | D | Code at payment | code, `yes`, second code | second code mid-checkout, same browser, paid |
 | E | Over budget | code | money gate refuses at ₹189, no approval asked |
 | F | Gateway error | code, `yes` | one retry at the same total, one approval, paid |
+| G | Custom | anything you like | you type the task and may switch on shop conditions (price_bump, otp_at_payment, pay_fail_once); everything else works as above |
